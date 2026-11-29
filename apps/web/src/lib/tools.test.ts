@@ -10,8 +10,8 @@ import {
 } from './tools';
 
 describe('전세·현금 계산 화면 데이터', () => {
-  it('단지 선택지가 33개이고 구·동·세대수를 포함한다', () => {
-    expect(COMPLEX_OPTIONS).toHaveLength(33);
+  it('단지 선택지가 61개이고 구·동·세대수를 포함한다', () => {
+    expect(COMPLEX_OPTIONS).toHaveLength(61);
     const first = COMPLEX_OPTIONS[0]!;
     expect(first.label).toContain(first.dong);
     expect(first.households).toBeGreaterThan(0);
@@ -38,10 +38,10 @@ describe('전세·현금 계산 화면 데이터', () => {
 
   it('전고점 하락률 표본이 350세대 이상 단지의 대표 면적 행을 만든다', () => {
     expect(DRAWDOWN_SET.rows.length).toBeGreaterThan(10);
-    expect(DRAWDOWN_SET.universe.largeComplexes).toBe(30);
+    expect(DRAWDOWN_SET.universe.largeComplexes).toBe(55);
     expect(DRAWDOWN_SET.asOfMonth).toBe('2026-09');
     const ranked = selectDrawdownRanking(DRAWDOWN_SET.rows);
-    expect(ranked).toHaveLength(30);
+    expect(ranked).toHaveLength(54);
     expect(ranked[0]!.drawdownPct).toBeLessThanOrEqual(0);
     expect(ranked[0]!.rank).toBe(1);
     for (const row of ranked) {

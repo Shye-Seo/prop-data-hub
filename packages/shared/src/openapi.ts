@@ -6,6 +6,8 @@
  * 명세와 실제 라우트가 어긋나면 테스트(apps/api/test)에서 먼저 잡힌다.
  * 외부 CDN 없이 서빙하기 위해 HTML 변환은 서버 쪽에서만 한다.
  */
+import { EVENT_NAMES } from './constants';
+
 export const openApiDocument = {
   openapi: '3.0.3',
   info: {
@@ -13,7 +15,7 @@ export const openApiDocument = {
     version: '1.3.0',
     description:
       '부동산 실거래가·전월세·거시지표 수집 결과와 사용자 행동 이벤트를 조회·수집하는 API. ' +
-      '부산 주요 구의 350세대 이상 단지 매매 급매·저평가 레이더(/radar/live-listings 포함)와 맞춤 알림 규칙을 포함한다. ' +
+      '부산 16개 구·군의 350세대 이상 단지 매매 급매·저평가 레이더(/radar/live-listings 포함), 5대 타겟 맞춤 추천에 쓰이는 입지·인기 판정 지표와 맞춤 알림 규칙을 포함한다. ' +
       '실시간 호가는 네이버 부동산·당근 부동산의 공개 조회 경로를 주기적으로 관측한 값이며 실거래가가 아니다. ' +
       '모든 금액은 원(KRW), 면적은 ㎡, 평당가는 원/평 기준이다. ' +
       '데모(GitHub Pages)에서는 서버 없이 같은 명세의 예시 응답을 실행해 본다.',
@@ -759,21 +761,7 @@ export const openApiDocument = {
           eventId: { type: 'string', format: 'uuid' },
           name: {
             type: 'string',
-            enum: [
-              'page_view',
-              'region_filter_change',
-              'radar_filter_change',
-              'alert_rule_create',
-              'complex_compare_add',
-              'listing_click',
-              'listing_save',
-              'live_listing_filter_change',
-              'live_listing_click',
-              'api_doc_mock_run',
-              'rate_scenario_adjust',
-              'pipeline_source_inspect',
-              'funnel_step_complete',
-            ],
+            enum: [...EVENT_NAMES],
           },
           occurredAt: { type: 'string', format: 'date-time' },
           sessionId: { type: 'string' },

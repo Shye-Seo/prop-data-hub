@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { JEONSE_RATIO_BANDS, jeonseRiskLevel, riskLevelLabel } from '@prop/shared';
+import { JEONSE_RATIO_BANDS, jeonseRiskLevel, riskLevelLabel, type RegionRiskSummary } from '@prop/shared';
 import { Card, DataNote, FilterLabel, RiskBadge, Stat, StatGrid } from '../components/ui';
 import { BarChart, LineChart, Sparkline } from '../components/charts';
 import {
@@ -15,12 +15,22 @@ import { formatArea, formatDate, formatKrwKorean, formatNumber, formatPct, forma
 import { tracker } from '../lib/tracker';
 
 const COLORS: Record<string, string> = {
+  '26110': '#7c2d12',
+  '26140': '#a16207',
+  '26170': '#4d7c0f',
+  '26200': '#0e7490',
   '26230': '#0f766e',
   '26260': '#1d4ed8',
   '26290': '#7c3aed',
-  '26350': '#b45309',
-  '26470': '#be185d',
-  '26500': '#0e7490',
+  '26320': '#b45309',
+  '26350': '#be185d',
+  '26380': '#9f1239',
+  '26410': '#115e59',
+  '26440': '#4338ca',
+  '26470': '#a21caf',
+  '26500': '#0369a1',
+  '26530': '#854d0e',
+  '26710': '#15803d',
 };
 
 const SORTS = [
@@ -28,6 +38,14 @@ const SORTS = [
   { key: 'jeonse', label: '전세가율' },
   { key: 'volume', label: '12개월 거래' },
 ] as const;
+
+/** 막대그래프는 상위 8개 구·군만 그린다. 16개를 한 폭에 넣으면 라벨이 겹친다. */
+function topBy(rows: RegionRiskSummary[], pick: (row: RegionRiskSummary) => number, limit = 8) {
+  return [...rows]
+    .sort((a, b) => pick(b) - pick(a))
+    .slice(0, limit)
+    .map((row) => ({ label: row.sigungu, value: pick(row) }));
+}
 
 export default function RegionRisk() {
   const [lawdCd, setLawdCd] = useState<string | null>(null);
@@ -49,11 +67,15 @@ export default function RegionRisk() {
   const selectedSeries = selected ? complexJeonseSeries(selected.complexId) : [];
   const selectedAnomalies = selected ? PRICE_ANOMALIES.filter((row) => row.complexId === selected.complexId) : [];
 
-  const pricePoints = REGION_RISK_SUMMARIES.map((row) => ({ label: row.sigungu, value: row.medianPricePerPyeong }));
-  const ratioPoints = REGION_RISK_SUMMARIES.map((row) => ({ label: row.sigungu, value: row.medianJeonseRatioPct }));
-  const volumePoints = REGION_RISK_SUMMARIES.map((row) => ({ label: row.sigungu, value: row.volume12m }));
+  const pricePoints = topBy(REGION_RISK_SUMMARIES, (row) => row.medianPricePerPyeong);
+  const ratioPoints = topBy(REGION_RISK_SUMMARIES, (row) => row.medianJeonseRatioPct);
+  const volumePoints = topBy(REGION_RISK_SUMMARIES, (row) => row.volume12m);
 
-  const trendSeries = REGION_RISK_SUMMARIES.map((row) => ({
+  // 16개 구·군 선을 한꺼번에 그리면 읽히지 않는다. 선택한 구가 있으면 그 구만, 없으면 거래가 많은 6곳만 보여준다.
+  const trendRows = lawdCd
+    ? REGION_RISK_SUMMARIES.filter((row) => row.lawdCd === lawdCd)
+    : [...REGION_RISK_SUMMARIES].sort((a, b) => b.volume12m - a.volume12m).slice(0, 6);
+  const trendSeries = trendRows.map((row) => ({
     key: row.lawdCd,
     label: row.sigungu,
     color: COLORS[row.lawdCd] ?? '#0f766e',
@@ -80,7 +102,7 @@ export default function RegionRisk() {
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
           <FilterLabel>비교 구</FilterLabel>
           <button type="button" className={`chip ${lawdCd === null ? 'chip-active' : ''}`} onClick={() => setLawdCd(null)} aria-pressed={lawdCd === null}>
-            전체 6개 구
+            부산 전체 {REGION_RISK_SUMMARIES.length}개 구·군
           </button>
           {REGION_RISK_SUMMARIES.map((row) => (
             <button
@@ -112,19 +134,20 @@ export default function RegionRisk() {
       </StatGrid>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="구별 중위 평당가" subtitle="전용면적 환산 · 최근월 중위값">
+        <Card title="구별 중위 평당가" subtitle="상위 8개 구·군 · 전용면적 환산">
           <BarChart
             ariaLabel="구별 중위 평당가 막대 그래프"
             points={pricePoints}
             formatValue={formatPyeongPrice}
             formatLabel={(value) => `${Math.round(value / 10_000).toLocaleString('ko-KR')}만`}
-            formatAxis={(value) => (value === 0 ? '0' : `${Math.round(value / 10_000).toLocaleString('ko-KR')}만`)}
+            formatAxis={(value) => (value === 0 ? '0' : `${(value / 100_000_000).toFixed(1)}억`)}
             height={156}
             width={360}
             color="#1c2533"
+            labelAngle={-32}
           />
         </Card>
-        <Card title="구별 중위 전세가율" subtitle="80% 이상은 경고 구간">
+        <Card title="구별 중위 전세가율" subtitle="상위 8개 구·군 · 80% 이상은 경고 구간">
           <BarChart
             ariaLabel="구별 중위 전세가율 막대 그래프"
             points={ratioPoints}
@@ -132,9 +155,10 @@ export default function RegionRisk() {
             height={156}
             width={360}
             color="#0e7c6b"
+            labelAngle={-32}
           />
         </Card>
-        <Card title="구별 12개월 거래량" subtitle="표본 수 기준">
+        <Card title="구별 12개월 거래량" subtitle="상위 8개 구·군 · 표본 수 기준">
           <BarChart
             ariaLabel="구별 12개월 거래량 막대 그래프"
             points={volumePoints}
@@ -142,6 +166,7 @@ export default function RegionRisk() {
             height={156}
             width={360}
             color="#5b6a86"
+            labelAngle={-32}
           />
         </Card>
       </div>
@@ -152,7 +177,7 @@ export default function RegionRisk() {
         action={<span className="text-[11px] text-slate-400">단위: %</span>}
       >
         <LineChart
-          ariaLabel="부산 6개 구 전세가율 추이 선 그래프"
+          ariaLabel={`부산 ${trendRows.length}개 구·군 전세가율 추이 선 그래프`}
           series={trendSeries}
           height={228}
           formatValue={(value) => `${value.toFixed(1)}%`}

@@ -33,7 +33,7 @@ export const NAV_ROUTES: RouteDefinition[] = [
   { key: 'overview', label: '시장 개요', short: '개요', description: '지역별 중위가·거래량·금리 지표' },
   { key: 'explore', label: '실거래 탐색', short: '실거래', description: '조건별 실거래 필터와 평당가' },
   { key: 'compare', label: '단지 비교', short: '비교', description: '최대 3개 단지의 가격·전세가율 비교' },
-  { key: 'risk', label: '구별 리스크', short: '리스크', description: '부산 6개 구 전세가율과 이상 거래' },
+  { key: 'risk', label: '구별 리스크', short: '리스크', description: '부산 16개 구·군 전세가율과 이상 거래' },
   { key: 'radar', label: '급매 레이더', short: '레이더', description: '350세대+ 매매 저평가·급매 알림' },
   { key: 'jeonse', label: '전세 안전진단', short: '전세안전', description: '보증금·선순위 근저당 위험도와 HUG 가능성' },
   { key: 'cash', label: '입주 현금 계산', short: '현금', description: '취득세·복비·DSR 대출 한도로 필요 자기자본' },
@@ -52,10 +52,10 @@ export const OPERATOR_ROUTES: RouteDefinition[] = [
 export const ALL_ROUTES: RouteDefinition[] = [...NAV_ROUTES, ...OPERATOR_ROUTES];
 
 export const ROUTE_TITLES: Record<RouteKey, { title: string; description: string }> = {
-  overview: { title: '시장 개요', description: '부산 6개 구(부산진·동래·남·해운대·연제·수영) 실거래와 금리 지표를 한 화면에서 봅니다.' },
+  overview: { title: '시장 개요', description: '부산 16개 구·군 실거래와 금리 지표를 한 화면에서 봅니다.' },
   explore: { title: '실거래 탐색', description: '지역·단지·면적·기간으로 실거래를 좁히고 평당가를 비교합니다.' },
   compare: { title: '단지 비교', description: '최대 3개 단지의 가격 추이·전세가율·리스크를 같은 축에서 비교합니다.' },
-  risk: { title: '구별 리스크', description: '전세가율·급락·이상 거래로 부산 6개 구를 비교합니다.' },
+  risk: { title: '구별 리스크', description: '전세가율·급락·이상 거래로 부산 16개 구·군을 비교합니다.' },
   radar: { title: '급매 레이더', description: '350세대 이상 단지의 매매가를 최근 중위가와 비교해 급매·저평가만 모읍니다.' },
   jeonse: {
     title: '전세 안전진단',

@@ -142,6 +142,16 @@ const liveListingClickProps = z.object({
   liveScore: z.number().int().min(0).max(100).optional(),
 });
 
+const targetRecommendProps = z.object({
+  target: z.enum(['pet', 'family', 'single', 'newlywed', 'long_term']),
+  popularOnly: z.boolean(),
+  lawdCds: z.array(z.string().regex(/^\d{5}$/)).max(16),
+  areaBand: z.enum(['under60', '60to85', '85to115', 'over115', 'all']),
+  maxPriceKrw: z.number().int().min(0).max(5_000_000_000),
+  resultCount: z.number().int().nonnegative(),
+  topScore: z.number().int().min(0).max(100).optional(),
+});
+
 const funnelStepProps = z.object({
   step: z.enum(FUNNEL_STEPS.map((step) => step.key) as [FunnelStepKey, ...FunnelStepKey[]]),
   route: z.string().max(120),
@@ -165,6 +175,7 @@ export const EVENT_PROP_SCHEMAS = {
   pipeline_source_inspect: pipelineSourceProps,
   live_listing_filter_change: liveListingFilterProps,
   live_listing_click: liveListingClickProps,
+  target_recommend_change: targetRecommendProps,
   funnel_step_complete: funnelStepProps,
 } as const;
 
@@ -372,6 +383,16 @@ export const EVENT_CATALOG: EventDefinition[] = [
     trigger: '호가 표 행을 눌러 상세를 열 때 1회',
     props: ['listingId', 'sourceId', 'complexId', 'priceKrw', 'areaM2', 'discountPct', 'cutPct', 'liveScore'],
     kpi: ['호가 매물 클릭 수', '인하 매물 클릭 전환', '채널별 클릭 비중'],
+    retentionDays: 400,
+    owner: '프로덕트 분석',
+  },
+  {
+    name: 'target_recommend_change',
+    label: '타겟 추천 조건 변경',
+    description: '급매 레이더의 5대 타겟(반려견·아이·혼자·신혼·장기) 추천에서 타겟·지역·예산·인기 필터가 바뀐 시점.',
+    trigger: '타겟 칩·필터·인기 토글 변경 후 600ms 디바운스 1회',
+    props: ['target', 'popularOnly', 'lawdCds', 'areaBand', 'maxPriceKrw', 'resultCount', 'topScore'],
+    kpi: ['타겟별 세션', '타겟 전환율', '인기 필터 사용 비중', '추천 상세 진입률'],
     retentionDays: 400,
     owner: '프로덕트 분석',
   },

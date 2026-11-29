@@ -11,9 +11,9 @@ import {
 } from './dataset';
 
 describe('화면 데이터 레이어', () => {
-  it('부산 6개 구의 법정동 16곳과 전체 단지를 준비한다', () => {
-    expect(REGION_OPTIONS).toHaveLength(16);
-    expect(new Set(REGION_OPTIONS.map((row) => row.lawdCd)).size).toBe(6);
+  it('부산 16개 구·군의 법정동 31곳과 전체 단지를 준비한다', () => {
+    expect(REGION_OPTIONS).toHaveLength(31);
+    expect(new Set(REGION_OPTIONS.map((row) => row.lawdCd)).size).toBe(16);
     expect(ALL_COMPLEX_STATS).toHaveLength(SAMPLE_COMPLEXES.length);
     expect(MONTHS).toHaveLength(24);
     expect(MONTHS[23]).toBe('2026-09');

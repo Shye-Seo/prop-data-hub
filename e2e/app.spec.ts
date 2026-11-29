@@ -237,7 +237,7 @@ test('구별 리스크 화면이 전세가율·이상 거래 배지와 상세 �
   await expect(page.locator('svg[aria-label*="전세가율 추이"] polyline').first()).toBeVisible();
 
   const rows = page.locator('[data-testid="risk-table"] tbody tr');
-  await expect(rows).toHaveCount(33);
+  await expect(rows).toHaveCount(61);
   await expect(rows.first()).toContainText('%');
 
   await page.getByTestId('risk-row-MOLIT-26290-005').click();
@@ -319,6 +319,12 @@ test('급매 레이더의 실시간 호가 탭이 시세 대비·직전 인하�
     (event) => Number(event.props.minCutPct) === 3,
   );
 
+  // 인기(입지·유동성·가격 흐름) 기준을 켜면 기준 미달 단지의 호가가 빠진다.
+  await page.getByTestId('live-popular-only').check();
+  await expect.poll(async () => rows.count()).toBeLessThan(cutRows);
+  await page.getByTestId('live-popular-only').uncheck();
+  await expect.poll(async () => rows.count()).toBe(cutRows);
+
   // 행을 누르면 기준 시세·직전 호가·관측 이력·점수 근거가 열린다.
   await rows.first().click();
   await expect(page.getByTestId('live-detail')).toContainText('기준 시세(중위)');
@@ -335,6 +341,47 @@ test('급매 레이더의 실시간 호가 탭이 시세 대비·직전 인하�
   await page.getByTestId('radar-tab-closed').click();
   await expect(page.getByText('레이더 조건')).toBeVisible();
   await expect(page.getByTestId('radar-table')).toBeVisible();
+});
+
+test('5대 타겟 추천이 타겟별 순위·이유와 인기 필터를 제공한다', async ({ page }) => {
+  await navigateTo(page, /급매 레이더/);
+  await page.getByTestId('radar-tab-target').click();
+  await expect(page.getByText('타겟 추천 조건')).toBeVisible();
+
+  // 5개 타겟 칩이 모두 있고 기본은 반려견 가구다.
+  for (const id of ['pet', 'family', 'single', 'newlywed', 'long_term']) {
+    await expect(page.getByTestId(`target-chip-${id}`)).toBeVisible();
+  }
+  await expect(page.getByTestId('target-chip-pet')).toHaveAttribute('aria-pressed', 'true');
+
+  const rows = page.locator('[data-testid^="target-row-"]');
+  await expect.poll(async () => rows.count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('target-list')).toContainText('공원·산책');
+  await expect(page.getByTestId('target-list')).toContainText('인기');
+
+  // 1순위를 누르면 지표별 점수와 근거가 열린다.
+  await page.getByTestId('target-row-1').click();
+  await expect(page.getByTestId('target-detail')).toContainText('지표별 반영 점수');
+  await expect(page.getByTestId('target-detail')).toContainText('교통');
+  await waitForEvent(page, 'live_listing_click', (event) => Boolean(event.props.listingId));
+
+  // 타겟을 바꾸면 순위가 다시 계산되고 이벤트가 남는다.
+  await page.getByTestId('target-chip-single').click();
+  await expect(page.getByTestId('target-chip-single')).toHaveAttribute('aria-pressed', 'true');
+  await waitForEvent(page, 'target_recommend_change', (event) => event.props.target === 'single');
+  await expect(page.getByTestId('target-detail')).toHaveCount(0);
+
+  // 인기 필터를 끄면 후보가 늘어난다.
+  const filtered = Number((await page.getByTestId('target-count').innerText()).replace(/[^0-9]/g, ''));
+  await page.getByTestId('target-popular-only').uncheck();
+  await expect
+    .poll(async () => Number((await page.getByTestId('target-count').innerText()).replace(/[^0-9]/g, '')))
+    .toBeGreaterThan(filtered);
+
+  // 구·군 조건을 걸면 그 구의 매물만 남는다.
+  await page.getByTestId('target-district-26320').click();
+  await expect.poll(async () => rows.count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('target-list')).toContainText('북구');
 });
 
 test('API 문서에서 OpenAPI 오퍼레이션과 스키마를 열람하고 Mock 응답을 실행한다', async ({ page }) => {
@@ -411,8 +458,8 @@ test('전고점 하락률 랭킹이 350세대+ 단지를 ㎡ (평) 기준으로 
   await expect(page.getByRole('heading', { name: '전고점 대비 하락률', exact: true })).toBeVisible();
 
   const rows = page.locator('[data-testid="drawdown-table"] tbody tr');
-  await expect.poll(async () => rows.count()).toBe(30);
-  await expect(page.getByTestId('drawdown-count')).toContainText('30곳');
+  await expect.poll(async () => rows.count()).toBe(54);
+  await expect(page.getByTestId('drawdown-count')).toContainText('54곳');
   await expect(rows.first()).toContainText(/㎡ \(\d+(\.\d+)?평\)/);
   await expect(rows.first()).toContainText('%');
 

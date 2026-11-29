@@ -143,6 +143,18 @@ describe('behaviorEventSchema', () => {
         },
       }),
       event({ name: 'funnel_step_complete', props: { step: 'report_export', route: '/overview' } }),
+      event({
+        name: 'target_recommend_change',
+        props: {
+          target: 'pet',
+          popularOnly: true,
+          lawdCds: ['26320', '26440'],
+          areaBand: '60to85',
+          maxPriceKrw: 700_000_000,
+          resultCount: 7,
+          topScore: 84,
+        },
+      }),
     ];
     expect(new Set(samples.map((row) => row.name))).toEqual(new Set(EVENT_NAMES));
     for (const sample of samples) {

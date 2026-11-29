@@ -8,13 +8,26 @@ import type { RouteKey } from '../lib/router';
 
 /** 구 단위 선 색. 차트에서 한 눈에 구를 구분하도록 고정한다. */
 const DISTRICT_COLORS: Record<string, string> = {
+  '26110': '#7c2d12',
+  '26140': '#a16207',
+  '26170': '#4d7c0f',
+  '26200': '#0e7490',
   '26230': '#0e7c6b',
   '26260': '#2f5fd0',
   '26290': '#7c4ddb',
+  '26320': '#b45309',
   '26350': '#b06a1f',
+  '26380': '#9f1239',
+  '26410': '#115e59',
+  '26440': '#4338ca',
   '26470': '#c04b7a',
   '26500': '#2b8a9a',
+  '26530': '#854d0e',
+  '26710': '#15803d',
 };
+
+/** 전체 보기에서 선을 그릴 구·군 수. 16개를 한 폭에 넣으면 읽히지 않아 거래가 많은 곳만 남긴다. */
+const OVERVIEW_DISTRICT_LIMIT = 6;
 
 export default function Overview({ navigate }: { navigate: (route: RouteKey) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -32,13 +45,21 @@ export default function Overview({ navigate }: { navigate: (route: RouteKey) => 
         },
       ];
     }
-    // 전체 보기에서는 동 16개가 아니라 구 6개 선으로 묶어 보여준다.
-    return DISTRICT_OPTIONS.map((district) => ({
-      key: district.lawdCd,
-      label: district.sigungu,
-      color: DISTRICT_COLORS[district.lawdCd] ?? '#0e7c6b',
-      points: seriesForLawdCd(district.lawdCd).map((row) => ({ label: row.month, value: row.medianPriceKrw })),
-    }));
+    // 전체 보기에서는 동별 31개 선이 아니라 거래가 많은 구·군 6개 선으로 묶어 보여준다.
+    return [...DISTRICT_OPTIONS]
+      .map((district) => ({ district, series: seriesForLawdCd(district.lawdCd) }))
+      .map((row) => ({
+        ...row,
+        volume: row.series.slice(-12).reduce((sum, point) => sum + point.sampleCount, 0),
+      }))
+      .sort((a, b) => b.volume - a.volume)
+      .slice(0, OVERVIEW_DISTRICT_LIMIT)
+      .map(({ district, series: points }) => ({
+        key: district.lawdCd,
+        label: district.sigungu,
+        color: DISTRICT_COLORS[district.lawdCd] ?? '#0e7c6b',
+        points: points.map((row) => ({ label: row.month, value: row.medianPriceKrw })),
+      }));
   }, [selected]);
 
   const volumePoints = useMemo(
@@ -146,7 +167,7 @@ export default function Overview({ navigate }: { navigate: (route: RouteKey) => 
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Card
-          title={selected ? `${REGION_OPTIONS.find((row) => row.legalDongCode === selected)?.label} 중위 매매가 추이` : '지역별 중위 매매가 추이'}
+          title={selected ? `${REGION_OPTIONS.find((row) => row.legalDongCode === selected)?.label} 중위 매매가 추이` : '구·군별 중위 매매가 추이'}
           subtitle="계약 연월 기준 · 해제 거래 제외 · 표본 중위값"
           action={<span className="num text-[10.5px] text-ink-300">단위: 원</span>}
         >

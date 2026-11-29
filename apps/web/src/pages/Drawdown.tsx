@@ -105,7 +105,7 @@ export default function Drawdown() {
               setSelectedComplexId(null);
             }}
           >
-            전체 6개 구
+            전체 {RADAR_SIGUNGU.length}개 구·군
           </button>
           {RADAR_SIGUNGU.map((row) => {
             const count = dataset.complexes.filter(

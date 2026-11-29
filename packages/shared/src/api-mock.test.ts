@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mockApiResponse } from './api-mock';
 import { openApiDocument } from './openapi';
+import { EVENT_NAMES } from './constants';
 import { buildSampleDataset } from './fixtures/sample-dataset';
 
 type SpecPath = keyof typeof openApiDocument.paths;
@@ -47,21 +48,7 @@ describe('OpenAPI 명세', () => {
 
   it('이벤트 이름 enum이 공유 상수와 같은 값을 쓴다', () => {
     const schema = openApiDocument.components.schemas.BehaviorEvent;
-    expect(schema.properties.name.enum).toEqual([
-      'page_view',
-      'region_filter_change',
-      'radar_filter_change',
-      'alert_rule_create',
-      'complex_compare_add',
-      'listing_click',
-      'listing_save',
-      'live_listing_filter_change',
-      'live_listing_click',
-      'api_doc_mock_run',
-      'rate_scenario_adjust',
-      'pipeline_source_inspect',
-      'funnel_step_complete',
-    ]);
+    expect(schema.properties.name.enum).toEqual([...EVENT_NAMES]);
   });
 
   it('전월세·전세가율 경로의 응답 예시가 표본과 일치한다', () => {

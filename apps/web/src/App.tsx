@@ -146,7 +146,7 @@ export default function App() {
           {route === 'dictionary' && <Dictionary />}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-[10.5px] text-ink-300">
-            <span>prop-data-hub — 부산 6개 구 실거래·전세가율 분석</span>
+            <span>prop-data-hub — 부산 16개 구·군 실거래·전세가율·타겟 추천</span>
             <a
               className="text-ink-400 underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-ink-700"
               href="https://github.com/Shye-Seo/prop-data-hub"

@@ -245,6 +245,8 @@ interface BarChartProps {
   showValues?: boolean;
   /** 막대 위 짧은 값 표기. 생략하면 formatValue를 쓴다. */
   formatLabel?: (value: number) => string;
+  /** 막대 이름을 기울일 각도(도). 항목이 많아 이름이 겹칠 때 쓴다. 0이면 가로쓰기. */
+  labelAngle?: number;
 }
 
 /** 의존성 없는 SVG 막대 차트. 항목 이름과 축 값을 함께 그려 표만 봐도 읽히게 한다. */
@@ -258,6 +260,7 @@ export function BarChart({
   ariaLabel,
   showValues = true,
   formatLabel,
+  labelAngle = 0,
 }: BarChartProps) {
   const gradientId = useId().replace(/:/g, '');
   const { hostRef, width: measuredWidth } = useChartWidth();
@@ -265,9 +268,11 @@ export function BarChart({
   const narrow = width < 520;
   const leftPad = narrow ? 44 : BASE_PADDING.left;
   const rightPad = narrow ? 8 : BASE_PADDING.right;
-  const chartHeight = narrow ? Math.min(height, 210) : height;
+  const angled = Math.abs(labelAngle) > 0;
+  const bottomPad = angled ? BASE_PADDING.bottom + 14 : BASE_PADDING.bottom;
+  const chartHeight = narrow ? Math.min(height + (angled ? 14 : 0), 230) : height + (angled ? 14 : 0);
   const innerWidth = width - leftPad - rightPad;
-  const innerHeight = chartHeight - BASE_PADDING.top - BASE_PADDING.bottom;
+  const innerHeight = chartHeight - BASE_PADDING.top - bottomPad;
   const max = Math.max(1, ...points.map((point) => point.value));
   const slot = points.length === 0 ? innerWidth : innerWidth / points.length;
   const barWidth = Math.max(4, slot * 0.42);
@@ -330,7 +335,14 @@ export function BarChart({
                     {(formatLabel ?? formatValue)(point.value)}
                   </text>
                 )}
-                <text x={x + barWidth / 2} y={innerHeight + 16} textAnchor="middle" fontSize="10" fill="#6b7686">
+                <text
+                  x={x + barWidth / 2}
+                  y={innerHeight + (angled ? 14 : 16)}
+                  textAnchor={angled ? 'end' : 'middle'}
+                  fontSize="10"
+                  fill="#6b7686"
+                  transform={angled ? `rotate(${labelAngle} ${x + barWidth / 2} ${innerHeight + (angled ? 14 : 16)})` : undefined}
+                >
                   {point.label}
                 </text>
               </g>

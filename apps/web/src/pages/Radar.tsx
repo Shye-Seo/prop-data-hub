@@ -13,7 +13,9 @@ import {
 } from '@prop/shared';
 import { Card, DataNote, EmptyState, Field, FilterLabel, Stat, StatGrid } from '../components/ui';
 import LiveRadar from '../components/LiveRadar';
+import TargetRecommend from '../components/TargetRecommend';
 import { LIVE_RADAR_SET } from '../lib/live-listings';
+import { TARGET_LISTINGS } from '../lib/target-recommend';
 import {
   formatArea,
   formatAreaWithPyeong,
@@ -62,13 +64,14 @@ const GRADE_DOT: Record<string, string> = {
   marginal: 'bg-slate-400',
 };
 
-type RadarTab = 'closed' | 'live';
+type RadarTab = 'closed' | 'live' | 'target';
 
 /**
- * 급매 레이더는 두 축을 한 화면에 둔다.
+ * 급매 레이더는 세 축을 한 화면에 둔다.
  * - 체결 급매: 계약 후 공개되는 실거래가를 같은 단지·면적 중위가와 비교(과거 확정)
  * - 실시간 호가: 지금 걸린 호가를 같은 기준과 비교하고 직전 관측 대비 인하를 감지(현재)
- * 두 축의 계산 기준(단지·면적 구간, 6개월 중위가)을 맞춰 두 탭의 숫자를 비교할 수 있게 한다.
+ * - 타겟 추천: 5대 구매 목적(반려견·아이·혼자·신혼·장기)별 가중치로 호가 매물의 순위와 이유를 제시
+ * 세 축의 기준 시세(단지·면적 구간, 6개월 중위가)를 맞춰 숫자를 비교할 수 있게 한다.
  */
 export default function Radar() {
   const [tab, setTab] = useState<RadarTab>('closed');
@@ -207,16 +210,31 @@ export default function Radar() {
             실시간 호가
             <span className="chip-count">{formatNumber(LIVE_RADAR_SET.rows.length)}건</span>
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'target'}
+            className={`chip ${tab === 'target' ? 'chip-active' : ''}`}
+            onClick={() => setTab('target')}
+            data-testid="radar-tab-target"
+          >
+            타겟 추천
+            <span className="chip-count">{formatNumber(TARGET_LISTINGS.length)}건</span>
+          </button>
         </div>
         <p className="text-[10.5px] text-ink-400">
           {tab === 'closed'
             ? '최근 6개월 체결가 · 계약 후 신고까지 1~2개월 걸립니다'
-            : '지금 걸린 호가 · 주기적으로 다시 관측해 인하를 감지합니다'}
+            : tab === 'live'
+              ? '지금 걸린 호가 · 주기적으로 다시 관측해 인하를 감지합니다'
+              : '5대 타겟별 가중치로 순위·이유를 계산 · 인기 떨어지는 매물은 기본 제외'}
         </p>
       </div>
 
       {tab === 'live' ? (
         <LiveRadar />
+      ) : tab === 'target' ? (
+        <TargetRecommend />
       ) : (
         <>
       <Card
@@ -236,7 +254,7 @@ export default function Radar() {
             aria-pressed={filter.lawdCds.length === 0}
             onClick={() => setFilter((current) => ({ ...current, lawdCds: [] }))}
           >
-            전체 6개 구
+            전체 16개 구·군
           </button>
           {RADAR_DISTRICTS.map((row) => (
             <button

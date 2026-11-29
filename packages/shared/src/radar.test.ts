@@ -271,16 +271,19 @@ describe('레이더 필터', () => {
     const off = filterRadarDeals(set.deals, { minHouseholds: 0 });
     const small = off.filter((deal) => deal.households < LARGE_COMPLEX_HOUSEHOLDS);
     expect(small.length).toBeGreaterThan(0);
-    expect(new Set(small.map((deal) => deal.complexName))).toEqual(
-      new Set(['가야KTe편한세상', '동래SK뷰1차', '연산SK뷰1단지']),
-    );
+    const names = new Set(small.map((deal) => deal.complexName));
+    for (const name of ['가야KTe편한세상', '동래SK뷰1차', '연산SK뷰1단지', '화명현대']) {
+      expect(names.has(name)).toBe(true);
+    }
     expect(filterRadarDeals(set.deals).some((deal) => deal.households < LARGE_COMPLEX_HOUSEHOLDS)).toBe(false);
   });
 
-  it('부산 6개 구 모두 레이더 후보가 있다', () => {
-    const filtered = filterRadarDeals(set.deals, { minHouseholds: 0 });
-    const districts = new Set(filtered.map((deal) => deal.sigungu));
-    expect(districts).toEqual(new Set(['부산진구', '동래구', '남구', '해운대구', '연제구', '수영구']));
+  it('부산 16개 구·군 모두 레이더 후보가 있다', () => {
+    const districts = new Set(set.deals.map((deal) => deal.sigungu));
+    expect(districts.size).toBe(16);
+    for (const name of ['중구', '서구', '동구', '영도구', '부산진구', '동래구', '남구', '북구', '해운대구', '사하구', '금정구', '강서구', '연제구', '수영구', '사상구', '기장군']) {
+      expect(districts.has(name)).toBe(true);
+    }
   });
 
   it('구·평형·할인율·점수 조건이 함께 적용된다', () => {

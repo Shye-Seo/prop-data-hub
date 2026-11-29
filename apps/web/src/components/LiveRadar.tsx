@@ -4,6 +4,8 @@ import {
   LIVE_LISTING_CHANNEL_LABEL,
   LIVE_LISTING_SOURCE_NAME,
   LIVE_SCORE_WEIGHTS,
+  POPULARITY_GRADE_DOT,
+  POPULARITY_GRADE_LABEL,
   dealGradeLabel,
   sigunguOf,
   type AreaBandKey,
@@ -29,6 +31,11 @@ import {
   liveResults,
   type LiveFilterState,
 } from '../lib/live-listings';
+import {
+  POPULARITY_BY_ID,
+  POPULARITY_EXCLUSION_TEXT,
+  POPULARITY_THRESHOLDS,
+} from '../lib/popularity';
 import { tracker } from '../lib/tracker';
 
 const CUT_OPTIONS = [
@@ -218,25 +225,53 @@ export default function LiveRadar() {
           </Field>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-1 gap-y-1">
-          <FilterLabel>채널</FilterLabel>
-          {CHANNELS.map((channel) => {
-            const active = filter.sourceIds.includes(channel);
-            const count = LIVE_RADAR_SET.rows.filter((row) => row.sourceId === channel).length;
-            return (
-              <button
-                key={channel}
-                type="button"
-                className={`chip ${active ? 'chip-active' : ''}`}
-                aria-pressed={active}
-                onClick={() => toggleChannel(channel)}
-                data-testid={`live-channel-${channel}`}
-              >
-                {LIVE_LISTING_CHANNEL_LABEL[channel]}
-                <span className="chip-count">{count}건</span>
-              </button>
-            );
-          })}
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="flex flex-wrap items-center gap-x-1 gap-y-1">
+            <FilterLabel>채널</FilterLabel>
+            {CHANNELS.map((channel) => {
+              const active = filter.sourceIds.includes(channel);
+              const count = LIVE_RADAR_SET.rows.filter((row) => row.sourceId === channel).length;
+              return (
+                <button
+                  key={channel}
+                  type="button"
+                  className={`chip ${active ? 'chip-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => toggleChannel(channel)}
+                  data-testid={`live-channel-${channel}`}
+                >
+                  {LIVE_LISTING_CHANNEL_LABEL[channel]}
+                  <span className="chip-count">{count}건</span>
+                </button>
+              );
+            })}
+          </span>
+          <label className="ml-auto flex cursor-pointer items-center gap-2 text-[11.5px] text-ink-600">
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 accent-accent"
+              checked={filter.popularOnly}
+              onChange={(event) => {
+                const popularOnly = event.target.checked;
+                setFilter((current) => ({ ...current, popularOnly }));
+                setSelectedId(null);
+                tracker.track('live_listing_filter_change', {
+                  lawdCds: filter.lawdCds,
+                  areaBand: filter.areaBand,
+                  tradeType: 'sale',
+                  sourceIds: filter.sourceIds,
+                  minDiscountPct: filter.minDiscountPct,
+                  minCutPct: filter.minCutPct,
+                  maxDaysListed: filter.maxDaysListed,
+                  resultCount: liveResults({ ...filter, popularOnly }).rows.length,
+                });
+              }}
+              aria-label="인기 떨어지는 호가 매물 제외"
+              data-testid="live-popular-only"
+            />
+            인기 떨어지는 매물 제외
+            <span className="num text-[10px] text-ink-300">({POPULARITY_EXCLUSION_TEXT})</span>
+          </label>
         </div>
       </Card>
 
@@ -287,7 +322,7 @@ export default function LiveRadar() {
             {selected && <LiveDetail row={selected} />}
 
             <div className="scroll-thin -mx-1 overflow-x-auto px-1">
-              <table className="w-full min-w-[900px] border-collapse text-sm" data-testid="live-table">
+              <table className="w-full min-w-[1000px] border-collapse text-sm" data-testid="live-table">
                 <thead>
                   <tr className="table-head">
                     <th className="px-2 py-[7px]">단지·매물</th>
@@ -466,6 +501,46 @@ function LiveDetail({ row }: { row: LiveListingRow }) {
           </dd>
         </div>
       </dl>
+
+      {row.complexId && POPULARITY_BY_ID.get(row.complexId) && (
+        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line-soft pt-2 text-[11px] sm:grid-cols-4">
+          {(() => {
+            const popularity = POPULARITY_BY_ID.get(row.complexId!)!;
+            return (
+              <>
+                <div>
+                  <dt className="text-ink-400">인기 등급</dt>
+                  <dd className="mt-0.5 text-[12px] font-semibold text-ink-800">
+                    <span className={`dot mr-1.5 ${POPULARITY_GRADE_DOT[popularity.grade]}`} aria-hidden="true" />
+                    {POPULARITY_GRADE_LABEL[popularity.grade]} · {popularity.popularityScore}점
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-400">입지 점수</dt>
+                  <dd className="num mt-0.5 text-[12px] font-semibold text-ink-800">
+                    {popularity.infraScore}점 <span className="text-[10px] font-normal text-ink-400">기준 {POPULARITY_THRESHOLDS.minInfraScore}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-400">12개월 거래</dt>
+                  <dd className="num mt-0.5 text-[12px] font-semibold text-ink-800">
+                    {popularity.volume12m}건 <span className="text-[10px] font-normal text-ink-400">기준 {POPULARITY_THRESHOLDS.minVolume12m}</span>
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-400">12개월 평당가</dt>
+                  <dd className="num mt-0.5 text-[12px] font-semibold text-ink-800">{formatPct(popularity.change12mPct)}</dd>
+                </div>
+                {popularity.exclusionReasons.length > 0 && (
+                  <p className="col-span-2 text-[10px] leading-relaxed text-amber-700 sm:col-span-4">
+                    인기 필터 제외 사유 · {popularity.exclusionReasons.join(' / ')}
+                  </p>
+                )}
+              </>
+            );
+          })()}
+        </dl>
+      )}
 
       {prices.length >= 2 && <PriceHistory points={prices} />}
 

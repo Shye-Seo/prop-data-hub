@@ -15,14 +15,24 @@ import { dataset } from './dataset';
 describe('화면 리스크 레이어', () => {
   it('모든 단지의 리스크 평가와 구별 요약을 만든다', () => {
     expect(RISK_ASSESSMENTS).toHaveLength(SAMPLE_COMPLEXES.length);
-    expect(REGION_RISK_SUMMARIES).toHaveLength(6);
+    expect(REGION_RISK_SUMMARIES).toHaveLength(16);
     expect(REGION_RISK_SUMMARIES.map((row) => row.sigungu)).toEqual([
+      '중구',
+      '서구',
+      '동구',
+      '영도구',
       '부산진구',
       '동래구',
       '남구',
+      '북구',
       '해운대구',
+      '사하구',
+      '금정구',
+      '강서구',
       '연제구',
       '수영구',
+      '사상구',
+      '기장군',
     ]);
     for (const row of REGION_RISK_SUMMARIES) {
       expect(row.complexCount).toBeGreaterThan(0);

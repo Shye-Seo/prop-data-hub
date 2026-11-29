@@ -44,7 +44,7 @@ describe('API', () => {
   it('지역·단지 기준정보를 반환한다', async () => {
     const regions = await server.inject({ method: 'GET', url: '/api/v1/regions' });
     expect(regions.statusCode).toBe(200);
-    expect(regions.json().count).toBe(16);
+    expect(regions.json().count).toBe(31);
 
     const complexes = await server.inject({ method: 'GET', url: '/api/v1/complexes' });
     expect(complexes.statusCode).toBe(200);
@@ -247,7 +247,7 @@ describe('API', () => {
     expect(Object.keys(document.paths)).toEqual(
       expect.arrayContaining(['/api/v1/transactions', '/api/v1/events', '/api/v1/rents', '/api/v1/market/jeonse-ratio']),
     );
-    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(13);
+    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(17);
 
     const html = await server.inject({ method: 'GET', url: '/api-docs' });
     expect(html.statusCode).toBe(200);

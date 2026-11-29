@@ -30,12 +30,22 @@ export const LARGE_COMPLEX_HOUSEHOLDS = 350;
 
 /** 레이더 기본 수집 지역. 수집기 CLI 기본값과 화면 구 선택지가 이 목록을 쓴다. */
 export const RADAR_SIGUNGU: Array<{ lawdCd: string; sigungu: string }> = [
+  { lawdCd: '26110', sigungu: '중구' },
+  { lawdCd: '26140', sigungu: '서구' },
+  { lawdCd: '26170', sigungu: '동구' },
+  { lawdCd: '26200', sigungu: '영도구' },
   { lawdCd: '26230', sigungu: '부산진구' },
   { lawdCd: '26260', sigungu: '동래구' },
   { lawdCd: '26290', sigungu: '남구' },
+  { lawdCd: '26320', sigungu: '북구' },
   { lawdCd: '26350', sigungu: '해운대구' },
+  { lawdCd: '26380', sigungu: '사하구' },
+  { lawdCd: '26410', sigungu: '금정구' },
+  { lawdCd: '26440', sigungu: '강서구' },
   { lawdCd: '26470', sigungu: '연제구' },
   { lawdCd: '26500', sigungu: '수영구' },
+  { lawdCd: '26530', sigungu: '사상구' },
+  { lawdCd: '26710', sigungu: '기장군' },
 ];
 
 export function sigunguOf(lawdCd: string): string {

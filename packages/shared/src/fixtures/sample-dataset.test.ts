@@ -6,26 +6,35 @@ import {
   buildSampleMacro,
   buildSampleRentTransactions,
   buildSampleTransactions,
+  sampleComplexSeed,
 } from './sample-dataset';
 import { jeonseRatioSeries } from '../risk';
 
 describe('샘플 데이터셋', () => {
   const dataset = buildSampleDataset();
 
-  it('부산 6개 구 16개 법정동·33개 단지·24개월 거래를 만든다', () => {
-    expect(dataset.regions).toHaveLength(16);
-    expect(SAMPLE_COMPLEXES).toHaveLength(33);
-    expect(new Set(SAMPLE_REGIONS.map((region) => region.lawdCd)).size).toBe(6);
+  it('부산 16개 구·군 31개 법정동·61개 단지·24개월 거래를 만든다', () => {
+    expect(dataset.regions).toHaveLength(31);
+    expect(SAMPLE_COMPLEXES).toHaveLength(61);
+    expect(new Set(SAMPLE_REGIONS.map((region) => region.lawdCd)).size).toBe(16);
     expect(dataset.transactions.length).toBeGreaterThan(500);
     const months = new Set(dataset.transactions.map((row) => row.dealMonth));
     expect(months.size).toBe(24);
     expect([...months].sort().at(-1)).toBe('2026-09');
   });
 
-  it('단지마다 평균 2건 이상의 월 표본이 있어 추이 계산이 가능하다', () => {
+  it('모든 법정동에 단지가 있고 350세대 이상 단지가 55곳이다', () => {
+    const dongs = new Set(dataset.complexes.map((complex) => complex.legalDongCode));
+    for (const region of SAMPLE_REGIONS) expect(dongs.has(region.legalDongCode)).toBe(true);
+    const large = SAMPLE_COMPLEXES.filter((complex) => complex.households >= 350);
+    expect(large).toHaveLength(55);
+  });
+
+  it('단지마다 평균 2건 이상의 월 표본이 있어 추이 계산이 가능하다(유동성 대조 단지 제외)', () => {
     for (const complex of SAMPLE_COMPLEXES) {
+      const factor = sampleComplexSeed(complex.complexId)?.volumeFactor ?? 1;
       const rows = dataset.transactions.filter((row) => row.complexId === complex.complexId);
-      expect(rows.length / 24).toBeGreaterThanOrEqual(2);
+      expect(rows.length / 24).toBeGreaterThanOrEqual(factor < 1 ? 0.5 : 2);
     }
   });
 

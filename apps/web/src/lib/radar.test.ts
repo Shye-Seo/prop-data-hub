@@ -18,15 +18,25 @@ import {
 } from './radar';
 
 describe('화면 레이더 레이어', () => {
-  it('구 선택지에 부산 6개 구와 단지 수가 준비된다', () => {
-    expect(RADAR_DISTRICTS).toHaveLength(6);
+  it('구 선택지에 부산 16개 구·군과 단지 수가 준비된다', () => {
+    expect(RADAR_DISTRICTS).toHaveLength(16);
     expect(RADAR_DISTRICTS.map((row) => row.sigungu)).toEqual([
+      '중구',
+      '서구',
+      '동구',
+      '영도구',
       '부산진구',
       '동래구',
       '남구',
+      '북구',
       '해운대구',
+      '사하구',
+      '금정구',
+      '강서구',
       '연제구',
       '수영구',
+      '사상구',
+      '기장군',
     ]);
     for (const row of RADAR_DISTRICTS) {
       expect(row.largeComplexCount).toBeGreaterThan(0);
@@ -84,7 +94,7 @@ describe('화면 레이더 레이어', () => {
     expect(draft.channels).toEqual(['kakao_alimtalk']);
 
     const all = filterToRuleDraft({ ...DEFAULT_RADAR_UI_FILTER, lawdCds: [] });
-    expect(all.lawdCds).toHaveLength(6);
+    expect(all.lawdCds).toHaveLength(16);
   });
 
   it('규칙을 만들면 카카오·웹훅 미리보기가 함께 나온다', () => {

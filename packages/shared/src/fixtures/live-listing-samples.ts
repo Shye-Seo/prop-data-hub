@@ -73,7 +73,7 @@ function historyOf(
   });
 }
 
-/** 부산 6개 구 350세대 이상 단지. 호가 표본이 화면 필터(구·면적)를 모두 채우도록 12곳을 고른다. */
+/** 부산 16개 구·군 350세대 이상 단지. 호가 표본이 화면 필터(구·면적)를 모두 채우도록 권역별로 고른다. */
 const NAVER_TARGETS: Array<{ complexId: string; cutPattern: 'none' | 'cut' | 'step'; priceFactor: number; daysListed: number; urgent: boolean }> = [
   { complexId: 'MOLIT-26290-001', cutPattern: 'cut', priceFactor: 1.01, daysListed: 6, urgent: true },
   { complexId: 'MOLIT-26290-002', cutPattern: 'step', priceFactor: 0.99, daysListed: 21, urgent: false },
@@ -87,6 +87,27 @@ const NAVER_TARGETS: Array<{ complexId: string; cutPattern: 'none' | 'cut' | 'st
   { complexId: 'MOLIT-26350-002', cutPattern: 'step', priceFactor: 0.95, daysListed: 44, urgent: false },
   { complexId: 'MOLIT-26260-003', cutPattern: 'none', priceFactor: 1.04, daysListed: 3, urgent: false },
   { complexId: 'MOLIT-26500-003', cutPattern: 'cut', priceFactor: 0.97, daysListed: 13, urgent: false },
+  // 부산 전역 확장 권역(강서 명지 · 금정 장전·구서 · 북구 화명 · 사하 하단·당리)
+  { complexId: 'MOLIT-26440-001', cutPattern: 'cut', priceFactor: 0.98, daysListed: 8, urgent: false },
+  { complexId: 'MOLIT-26440-002', cutPattern: 'none', priceFactor: 1.02, daysListed: 5, urgent: false },
+  { complexId: 'MOLIT-26410-001', cutPattern: 'step', priceFactor: 0.97, daysListed: 19, urgent: true },
+  { complexId: 'MOLIT-26410-003', cutPattern: 'cut', priceFactor: 1.0, daysListed: 12, urgent: false },
+  { complexId: 'MOLIT-26320-001', cutPattern: 'none', priceFactor: 0.99, daysListed: 6, urgent: false },
+  { complexId: 'MOLIT-26320-003', cutPattern: 'cut', priceFactor: 0.97, daysListed: 10, urgent: true },
+  { complexId: 'MOLIT-26380-001', cutPattern: 'cut', priceFactor: 0.98, daysListed: 7, urgent: false },
+  { complexId: 'MOLIT-26380-003', cutPattern: 'none', priceFactor: 1.01, daysListed: 15, urgent: false },
+  // 기장 정관·일광 · 사상 모라 · 동구 범일 · 서구 서대신 · 영도 동삼 · 중구 보수
+  { complexId: 'MOLIT-26710-001', cutPattern: 'step', priceFactor: 0.96, daysListed: 22, urgent: false },
+  { complexId: 'MOLIT-26710-003', cutPattern: 'none', priceFactor: 1.0, daysListed: 4, urgent: false },
+  { complexId: 'MOLIT-26530-002', cutPattern: 'cut', priceFactor: 0.95, daysListed: 26, urgent: true },
+  { complexId: 'MOLIT-26170-001', cutPattern: 'none', priceFactor: 1.02, daysListed: 3, urgent: false },
+  { complexId: 'MOLIT-26140-001', cutPattern: 'cut', priceFactor: 0.98, daysListed: 9, urgent: false },
+  { complexId: 'MOLIT-26200-002', cutPattern: 'none', priceFactor: 0.99, daysListed: 11, urgent: false },
+  { complexId: 'MOLIT-26110-001', cutPattern: 'none', priceFactor: 0.93, daysListed: 30, urgent: true },
+  // 인기 필터 대조 표본: 노후·거래 얇음·장기 하락 단지
+  { complexId: 'MOLIT-26290-005', cutPattern: 'none', priceFactor: 0.94, daysListed: 18, urgent: true },
+  { complexId: 'MOLIT-26200-001', cutPattern: 'cut', priceFactor: 0.95, daysListed: 24, urgent: false },
+  { complexId: 'MOLIT-26320-002', cutPattern: 'cut', priceFactor: 0.96, daysListed: 14, urgent: false },
 ];
 
 const AGENT_NAMES = ['문현공인중개사', '서면역부동산', '해운대센텀공인', '연산탑공인중개사', '광안리부동산', '동래역공인중개사'];
@@ -188,6 +209,11 @@ const DAANGN_ROWS: Array<{
   { dong: '우동', lawdCd: '26350', legalDongCode: '2635010500', complexName: '우동 오피스텔', propertyType: 'officetel', areaM2: 43.7, priceKrw: 268_000_000, cut: 3.6, daysListed: 20, urgent: false, description: '센텀 도보권 · 신축급', floor: 17 },
   { dong: '민락동', lawdCd: '26500', legalDongCode: '2650010300', complexName: '민락 빌라', propertyType: 'villa', areaM2: 55.2, priceKrw: 289_000_000, cut: 4.9, daysListed: 6, urgent: true, description: '급매 · 광안리 도보 5분', floor: 4 },
   { dong: '문현동', lawdCd: '26290', legalDongCode: '2629010900', complexName: '문현 소형빌라', propertyType: 'villa', areaM2: 42.9, priceKrw: 175_000_000, cut: null, daysListed: 1, urgent: false, description: '즉시 입주 · 주차 가능 · 풀옵션', floor: 2 },
+  // 부산 전역 확장 권역의 동네 매물. 혼자 살 집 타겟에서 오피스텔·소형 빌라가 후보로 들어온다.
+  { dong: '범일동', lawdCd: '26170', legalDongCode: '2617010400', complexName: '범일 오피스텔', propertyType: 'officetel', areaM2: 33.1, priceKrw: 145_000_000, cut: 4.8, daysListed: 6, urgent: true, description: '범일역 도보 3분 · 즉시 입주 · 주차 1대', floor: 12 },
+  { dong: '명지동', lawdCd: '26440', legalDongCode: '2644010400', complexName: '명지 오피스텔', propertyType: 'officetel', areaM2: 36.6, priceKrw: 162_000_000, cut: null, daysListed: 9, urgent: false, description: '신도시 중심 · 신축 · 풀옵션', floor: 8 },
+  { dong: '하단동', lawdCd: '26380', legalDongCode: '2638010300', complexName: '하단 빌라', propertyType: 'villa', areaM2: 50.2, priceKrw: 198_000_000, cut: 3.9, daysListed: 13, urgent: false, description: '하단역 도보 5분 · 리모델링 완료', floor: 3 },
+  { dong: '장전동', lawdCd: '26410', legalDongCode: '2641010800', complexName: '장전 소형빌라', propertyType: 'villa', areaM2: 44.8, priceKrw: 188_000_000, cut: null, daysListed: 5, urgent: false, description: '부산대 도보 10분 · 주차 2대', floor: 2 },
 ];
 
 function buildDaangnListings(asOf: Date): LiveListing[] {

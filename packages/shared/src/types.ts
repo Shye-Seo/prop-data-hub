@@ -20,6 +20,57 @@ export interface ApartmentComplex {
   households: number;
   /** 대표 전용면적(㎡). 비교 화면에서 기준 면적으로 쓴다. */
   representativeAreaM2: number;
+  /**
+   * 입지 인프라(교통·학군·공원·생활). K-apt 단지 위치와 공개 지도로 정리한 표본이며,
+   * 실서비스에서는 입지 POI 데이터가 이 자리를 채운다. 없으면 인기 판정에서 '정보 없음'으로 다룬다.
+   */
+  infra?: ComplexInfra;
+}
+
+/** 입지 인프라 축. 점수는 0~100이고 note는 화면에 그대로 쓰는 한 줄 근거다. */
+export type InfraAxisKey = 'transit' | 'school' | 'park' | 'living';
+
+export interface InfraAxis {
+  /** 0~100. 같은 축 안에서 상대 비교가 되도록 정리한 표본 점수. */
+  score: number;
+  /** 축의 대표 지명(역·학교·공원·상권). 없으면 null. */
+  anchor: string | null;
+  /** 화면에 그대로 보여주는 한 줄 근거. */
+  note: string;
+}
+
+export interface ComplexInfra {
+  transit: InfraAxis;
+  school: InfraAxis;
+  park: InfraAxis;
+  living: InfraAxis;
+}
+
+/** 인기 등급. 거래 유동성·입지·가격 흐름을 합쳐 매긴다. */
+export type PopularityGrade = 'hot' | 'warm' | 'cool' | 'stale';
+
+/** 단지 단위 인기·유동성 판정 결과. */
+export interface ComplexPopularity {
+  complexId: string;
+  complexName: string;
+  lawdCd: string;
+  /** 네 축 평균(0~100). */
+  infraScore: number;
+  /** 최근 12개월 매매 거래 건수(해제 제외). */
+  volume12m: number;
+  /** 12개월 거래량 ÷ 세대수 × 100. */
+  turnoverPct: number;
+  /** 최근 12개월 평당가 변동률(%). */
+  change12mPct: number;
+  /** 0~100. 입지 40 + 거래량 30 + 회전율 15 + 가격 흐름 15. */
+  popularityScore: number;
+  grade: PopularityGrade;
+  /** 최근 12개월 거래 기준을 넘겼는가(시세를 확인할 표본이 있는가). */
+  liquid: boolean;
+  /** 입지 점수가 기준 이상인가. */
+  infraOk: boolean;
+  /** 인기 하락으로 제외할 사유. 통과하면 빈 배열. */
+  exclusionReasons: string[];
 }
 
 export interface AptTransaction {

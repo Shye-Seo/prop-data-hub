@@ -12,6 +12,7 @@ import {
   type ListingSourceId,
 } from '@prop/shared';
 import { dataset } from './dataset';
+import { POPULARITY_BY_ID, passesPopularityFilter } from './popularity';
 
 /**
  * 화면(데모) 실시간 호가 데이터.
@@ -50,6 +51,8 @@ export interface LiveFilterState {
   minDiscountPct: number;
   /** 등록 후 N일 이내. 0이면 조건 없음. */
   maxDaysListed: number;
+  /** 입지·유동성·가격 흐름 기준을 통과한 단지의 매물만 본다. */
+  popularOnly: boolean;
 }
 
 export const DEFAULT_LIVE_FILTER: LiveFilterState = {
@@ -59,6 +62,7 @@ export const DEFAULT_LIVE_FILTER: LiveFilterState = {
   minCutPct: 0,
   minDiscountPct: 0,
   maxDaysListed: 0,
+  popularOnly: false,
 };
 
 export interface LiveResult {
@@ -67,7 +71,10 @@ export interface LiveResult {
 }
 
 export function liveResults(filter: LiveFilterState): LiveResult {
-  const rows = filterLiveListings(LIVE_RADAR_SET.rows, {
+  const scoped = filter.popularOnly
+    ? LIVE_RADAR_SET.rows.filter((row) => !row.complexId || passesPopularityFilter(POPULARITY_BY_ID.get(row.complexId)))
+    : LIVE_RADAR_SET.rows;
+  const rows = filterLiveListings(scoped, {
     lawdCds: filter.lawdCds,
     areaBand: filter.areaBand,
     tradeType: 'sale',
