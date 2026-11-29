@@ -12,6 +12,8 @@ import {
   type AreaBandKey,
 } from '@prop/shared';
 import { Card, DataNote, EmptyState, Field, FilterLabel, Stat, StatGrid } from '../components/ui';
+import LiveRadar from '../components/LiveRadar';
+import { LIVE_RADAR_SET } from '../lib/live-listings';
 import {
   formatArea,
   formatAreaWithPyeong,
@@ -60,7 +62,16 @@ const GRADE_DOT: Record<string, string> = {
   marginal: 'bg-slate-400',
 };
 
+type RadarTab = 'closed' | 'live';
+
+/**
+ * 급매 레이더는 두 축을 한 화면에 둔다.
+ * - 체결 급매: 계약 후 공개되는 실거래가를 같은 단지·면적 중위가와 비교(과거 확정)
+ * - 실시간 호가: 지금 걸린 호가를 같은 기준과 비교하고 직전 관측 대비 인하를 감지(현재)
+ * 두 축의 계산 기준(단지·면적 구간, 6개월 중위가)을 맞춰 두 탭의 숫자를 비교할 수 있게 한다.
+ */
 export default function Radar() {
+  const [tab, setTab] = useState<RadarTab>('closed');
   const [filter, setFilter] = useState<RadarFilterState>(DEFAULT_RADAR_UI_FILTER);
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
   const [ruleName, setRuleName] = useState('');
@@ -172,6 +183,42 @@ export default function Radar() {
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-white px-3 py-2 sm:px-4" role="tablist" aria-label="급매 기준">
+        <div className="flex gap-1" role="presentation">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'closed'}
+            className={`chip ${tab === 'closed' ? 'chip-active' : ''}`}
+            onClick={() => setTab('closed')}
+            data-testid="radar-tab-closed"
+          >
+            실거래 급매
+            <span className="chip-count">{formatNumber(RADAR_SET.deals.length)}건</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'live'}
+            className={`chip ${tab === 'live' ? 'chip-active' : ''}`}
+            onClick={() => setTab('live')}
+            data-testid="radar-tab-live"
+          >
+            실시간 호가
+            <span className="chip-count">{formatNumber(LIVE_RADAR_SET.rows.length)}건</span>
+          </button>
+        </div>
+        <p className="text-[10.5px] text-ink-400">
+          {tab === 'closed'
+            ? '최근 6개월 체결가 · 계약 후 신고까지 1~2개월 걸립니다'
+            : '지금 걸린 호가 · 주기적으로 다시 관측해 인하를 감지합니다'}
+        </p>
+      </div>
+
+      {tab === 'live' ? (
+        <LiveRadar />
+      ) : (
+        <>
       <Card
         title="레이더 조건"
         subtitle={`세대수 ${LARGE_COMPLEX_HOUSEHOLDS}세대 이상 · 최근 6개월 동일 단지·면적 중위가 대비 할인율`}
@@ -573,6 +620,8 @@ export default function Radar() {
         <div role="status" className="fixed bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-md bg-ink-900 px-3.5 py-2 text-[11.5px] font-medium text-white shadow-pop">
           {toast}
         </div>
+      )}
+        </>
       )}
     </div>
   );

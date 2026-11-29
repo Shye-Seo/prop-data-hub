@@ -1,4 +1,5 @@
 import { SAMPLE_END_MONTH, SAMPLE_MONTHS, buildSampleDataset, type SampleDataset } from './fixtures/sample-dataset';
+import { buildSampleLiveListings } from './fixtures/live-listing-samples';
 import { EVENT_SCHEMA_VERSION } from './constants';
 import { aggregateMonthly, latestMacroValue, recentMonths } from './metrics';
 import { aggregateRatioSeries, jeonseRatioSeries } from './risk';
@@ -14,7 +15,14 @@ import {
   type RadarDealSet,
   type RadarFilter,
 } from './radar';
-import type { AlertRuleDraft, AreaBandKey } from './types';
+import {
+  LIVE_SCORE_SUMMARY,
+  buildLiveListingRadar,
+  buildMarketReference,
+  filterLiveListings,
+  liveListingSummary,
+} from './live-listings';
+import type { AlertRuleDraft, AreaBandKey, ListingSourceId, ListingTradeType } from './types';
 
 /**
  * 라이브 데모(GitHub Pages)용 API 예시 응답.
@@ -89,7 +97,7 @@ export function mockApiResponse(request: MockRequest, dataset: SampleDataset = b
   }
 
   if (path === '/api/v1' || path === '/api-docs/openapi.json') {
-    return respond(path, 200, { name: 'prop-data-hub API', version: '1.1.0', documentation: '/api-docs' });
+    return respond(path, 200, { name: 'prop-data-hub API', version: '1.3.0', documentation: '/api-docs' });
   }
 
   if (path === '/api/v1/regions') {
@@ -227,6 +235,59 @@ export function mockApiResponse(request: MockRequest, dataset: SampleDataset = b
       universe: set.universe,
       scoreWeights: DEAL_SCORE_SUMMARY,
       definition: '할인율 = (거래가 − 같은 단지·면적 구간 최근 6개월 중위가) ÷ 중위가 × 100',
+    });
+  }
+
+  if (path === '/api/v1/radar/live-listings') {
+    const now = new Date().toISOString();
+    const referenceSet = buildMarketReference({ transactions: dataset.transactions, endMonth: SAMPLE_END_MONTH });
+    const radar = buildLiveListingRadar({
+      listings: buildSampleLiveListings({ asOf: now }),
+      references: referenceSet.references,
+      now,
+    });
+    const filtered = filterLiveListings(radar.rows, {
+      lawdCds: params.lawdCds ? params.lawdCds.split(',').map((code) => code.trim()).filter(Boolean) : undefined,
+      areaBand: (params.areaBand ?? 'all') as AreaBandKey | 'all',
+      tradeType: (params.tradeType ?? 'sale') as ListingTradeType | 'all',
+      sourceIds: params.sourceIds
+        ? (params.sourceIds.split(',').map((code) => code.trim()).filter(Boolean) as ListingSourceId[])
+        : undefined,
+      minDiscountPct: params.minDiscountPct !== undefined ? Number(params.minDiscountPct) : undefined,
+      minCutPct: params.minCutPct !== undefined ? Number(params.minCutPct) : undefined,
+      maxDaysListed: params.maxDaysListed !== undefined ? Number(params.maxDaysListed) : undefined,
+      cutWithinDays: params.cutWithinDays !== undefined ? Number(params.cutWithinDays) : undefined,
+      minScore: params.minScore !== undefined ? Number(params.minScore) : undefined,
+      onlyUrgent: truthy(params.onlyUrgent),
+    });
+    const limit = Math.min(Number(params.limit ?? 5), 50);
+    const offset = Number(params.offset ?? 0);
+    return respond(path, 200, {
+      items: filtered.slice(offset, offset + limit),
+      total: filtered.length,
+      limit,
+      offset,
+      generatedAt: now,
+      asOfMonth: referenceSet.asOfMonth,
+      filter: {
+        lawdCds: params.lawdCds ? params.lawdCds.split(',') : [],
+        areaBand: params.areaBand ?? 'all',
+        tradeType: params.tradeType ?? 'sale',
+        sourceIds: params.sourceIds ? params.sourceIds.split(',') : [],
+        minDiscountPct: Number(params.minDiscountPct ?? 0),
+        minCutPct: Number(params.minCutPct ?? 0),
+        maxDaysListed: Number(params.maxDaysListed ?? 0),
+        cutWithinDays: Number(params.cutWithinDays ?? 0),
+        minScore: Number(params.minScore ?? 0),
+        referenceMonths: 6,
+      },
+      summary: liveListingSummary(filtered),
+      universe: { ...radar.universe, referenceGroups: referenceSet.references.length },
+      scoreWeights: LIVE_SCORE_SUMMARY,
+      definition:
+        '할인율 = (현재 호가 − 같은 단지·면적 구간 최근 6개월 중위 매매가) ÷ 중위 매매가 × 100. ' +
+        '인하율 = (현재 호가 − 직전 관측 호가) ÷ 직전 관측 호가 × 100.',
+      note: '호가는 희망 가격이며 실거래가가 아닙니다.',
     });
   }
 

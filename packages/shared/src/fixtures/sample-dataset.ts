@@ -741,15 +741,36 @@ export function buildSampleMacro(endMonth = SAMPLE_END_MONTH, months = SAMPLE_MO
   return indicators;
 }
 
-export function buildSamplePipelineRuns(): PipelineRun[] {
-  const runs: PipelineRun[] = [
+/**
+ * 상대 시각으로 실행 이력을 만든다.
+ *
+ * 데모가 '최근 7일' 요약을 보여주므로 고정 날짜를 쓰면 시간이 지나며 요약이 0건이 된다.
+ * 그래서 실행 시각은 데이터셋을 만드는 시점 기준 상대 일수로 두고, runId의 날짜도 같은 기준으로 만든다.
+ */
+function daysAgoIso(daysAgo: number, hour: number, minute: number, second: number, now: Date): string {
+  const date = new Date(now.getTime() - daysAgo * 86_400_000);
+  date.setUTCHours(hour, minute, second, 0);
+  return date.toISOString();
+}
+
+function daysAgoStamp(daysAgo: number, now: Date): string {
+  return daysAgoIso(daysAgo, 12, 0, 0, now).slice(0, 10).replace(/-/g, '');
+}
+
+export function buildSamplePipelineRuns(now: Date = new Date()): PipelineRun[] {
+  const at = (daysAgo: number, hour: number, minute = 0, second = 0) => daysAgoIso(daysAgo, hour, minute, second, now);
+  const id = (daysAgo: number, hhmm: string, source: string) => `run_${daysAgoStamp(daysAgo, now)}_${hhmm}_${source}`;
+  const partialRunId = id(2, '0200', 'molit');
+  const failedRunId = id(4, '0200', 'molit');
+
+  return [
     {
-      runId: 'run_20261118_0200_molit',
+      runId: partialRunId,
       sourceId: SOURCE_IDS.molitAptTrade,
       jobType: 'incremental',
       status: 'partial',
-      startedAt: '2026-11-18T02:00:04.000Z',
-      finishedAt: '2026-11-18T02:04:51.000Z',
+      startedAt: at(2, 2, 0, 4),
+      finishedAt: at(2, 2, 4, 51),
       requestedMonths: 2,
       taskTotal: 6,
       taskSucceeded: 5,
@@ -761,12 +782,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'eventbridge-scheduler',
     },
     {
-      runId: 'run_20261118_0315_ecos',
+      runId: id(2, '0315', 'ecos'),
       sourceId: SOURCE_IDS.ecosRates,
       jobType: 'incremental',
       status: 'succeeded',
-      startedAt: '2026-11-18T03:15:00.000Z',
-      finishedAt: '2026-11-18T03:15:22.000Z',
+      startedAt: at(2, 3, 15, 0),
+      finishedAt: at(2, 3, 15, 22),
       requestedMonths: 24,
       taskTotal: 1,
       taskSucceeded: 1,
@@ -778,12 +799,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'eventbridge-scheduler',
     },
     {
-      runId: 'run_20261117_0200_molit',
+      runId: id(3, '0200', 'molit'),
       sourceId: SOURCE_IDS.molitAptTrade,
       jobType: 'incremental',
       status: 'succeeded',
-      startedAt: '2026-11-17T02:00:03.000Z',
-      finishedAt: '2026-11-17T02:03:40.000Z',
+      startedAt: at(3, 2, 0, 3),
+      finishedAt: at(3, 2, 3, 40),
       requestedMonths: 2,
       taskTotal: 6,
       taskSucceeded: 6,
@@ -795,12 +816,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'eventbridge-scheduler',
     },
     {
-      runId: 'run_20261116_0200_molit',
+      runId: failedRunId,
       sourceId: SOURCE_IDS.molitAptTrade,
       jobType: 'incremental',
       status: 'failed',
-      startedAt: '2026-11-16T02:00:02.000Z',
-      finishedAt: '2026-11-16T02:00:59.000Z',
+      startedAt: at(4, 2, 0, 2),
+      finishedAt: at(4, 2, 0, 59),
       requestedMonths: 2,
       taskTotal: 6,
       taskSucceeded: 0,
@@ -812,12 +833,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'eventbridge-scheduler',
     },
     {
-      runId: 'run_20261115_1400_backfill',
+      runId: id(5, '1400', 'backfill'),
       sourceId: SOURCE_IDS.molitAptTrade,
       jobType: 'backfill',
       status: 'succeeded',
-      startedAt: '2026-11-15T14:00:00.000Z',
-      finishedAt: '2026-11-15T14:42:18.000Z',
+      startedAt: at(5, 14, 0, 0),
+      finishedAt: at(5, 14, 42, 18),
       requestedMonths: 24,
       taskTotal: 72,
       taskSucceeded: 72,
@@ -829,12 +850,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'manual:operator',
     },
     {
-      runId: 'run_20261118_0340_cpi',
+      runId: id(2, '0340', 'cpi'),
       sourceId: SOURCE_IDS.ecosCpi,
       jobType: 'incremental',
       status: 'succeeded',
-      startedAt: '2026-11-18T03:40:00.000Z',
-      finishedAt: '2026-11-18T03:40:11.000Z',
+      startedAt: at(2, 3, 40, 0),
+      finishedAt: at(2, 3, 40, 11),
       requestedMonths: 24,
       taskTotal: 1,
       taskSucceeded: 1,
@@ -846,12 +867,12 @@ export function buildSamplePipelineRuns(): PipelineRun[] {
       triggeredBy: 'eventbridge-scheduler',
     },
   ];
-  return runs;
 }
 
-export function buildSampleRunTasks(): PipelineRunTask[] {
+export function buildSampleRunTasks(now: Date = new Date()): PipelineRunTask[] {
   const tasks: PipelineRunTask[] = [];
-  const partialRun = 'run_20261118_0200_molit';
+  const partialRun = buildSamplePipelineRuns(now)[0]!.runId;
+  const updatedAt = daysAgoIso(2, 2, 4, 51, now);
   const periods = ['2026-09', '2026-08'];
   const lawds = ['26290', '26350', '26110'];
   periods.forEach((period) => {
@@ -866,34 +887,37 @@ export function buildSampleRunTasks(): PipelineRunTask[] {
         attempts: failed ? 4 : 1,
         records: failed ? 0 : 300 + Number(lawdCd.slice(-2)),
         error: failed ? 'HTTP 504 Gateway Timeout' : null,
-        updatedAt: '2026-11-18T02:04:51.000Z',
+        updatedAt,
       });
     });
   });
   return tasks;
 }
 
-export function buildSampleDeadLetters(): DeadLetterEntry[] {
+export function buildSampleDeadLetters(now: Date = new Date()): DeadLetterEntry[] {
+  const runs = buildSamplePipelineRuns(now);
+  const partialRun = runs[0]!.runId;
+  const failedRun = runs[3]!.runId;
   return [
     {
       id: 'dlq_0001',
-      runId: 'run_20261118_0200_molit',
+      runId: partialRun,
       sourceId: SOURCE_IDS.molitAptTrade,
       payload: { lawdCd: '26350', dealMonth: '2026-09', pageNo: 1, numOfRows: 100 },
       error: 'HTTP 504 Gateway Timeout',
       attempts: 4,
-      nextRetryAt: '2026-11-18T02:20:00.000Z',
+      nextRetryAt: daysAgoIso(2, 2, 20, 0, now),
       resolvedAt: null,
     },
     {
       id: 'dlq_0002',
-      runId: 'run_20261116_0200_molit',
+      runId: failedRun,
       sourceId: SOURCE_IDS.molitAptTrade,
       payload: { lawdCd: '26290', dealMonth: '2026-09', pageNo: 1, numOfRows: 100 },
       error: 'SERVICE_KEY_IS_NOT_REGISTERED_ERROR',
       attempts: 4,
-      nextRetryAt: '2026-11-16T03:00:00.000Z',
-      resolvedAt: '2026-11-17T02:02:00.000Z',
+      nextRetryAt: daysAgoIso(4, 3, 0, 0, now),
+      resolvedAt: daysAgoIso(3, 2, 2, 0, now),
     },
   ];
 }

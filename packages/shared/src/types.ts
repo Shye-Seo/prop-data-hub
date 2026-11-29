@@ -389,3 +389,159 @@ export interface MonthlyPricePoint {
   medianAreaM2: number;
   totalVolumeKrw: number;
 }
+
+/** 실시간 호가 수집 채널. DB의 ingestion_sources.source_id와 같은 값을 쓴다. */
+export type ListingSourceId = 'naver_land' | 'daangn_realestate';
+
+export type ListingTradeType = 'sale' | 'jeonse' | 'monthly';
+
+export type ListingPropertyType = 'apartment' | 'officetel' | 'villa' | 'house';
+
+export type ListingStatus = 'active' | 'removed';
+
+/** 매물 호가 관측 한 점. 인하·인상 판정의 원천이다. */
+export interface ListingPricePoint {
+  observedAt: string;
+  /** 매매 호가(원). 전세·월세면 null. */
+  priceKrw: number | null;
+  depositKrw: number | null;
+  monthlyRentKrw: number | null;
+  /** 직전 관측 대비 변동액(원). 첫 관측이면 null. */
+  changeKrw: number | null;
+  /** 직전 관측 대비 변동률(%). 음수가 인하. */
+  changePct: number | null;
+  note: string | null;
+}
+
+/**
+ * 실시간 호가 매물(정규화 결과).
+ *
+ * 실거래가(계약 후 1~2개월 뒤 공개)와 달리 호가는 지금 시장의 의향 가격이라
+ * 같은 매물을 반복 관측해 '직전 대비 인하'를 잡는다. 그래서 firstSeenAt/lastSeenAt와
+ * priceHistory가 실거래 타입과 달리 매물의 일부다.
+ */
+export interface LiveListing {
+  /** 소스별 매물 식별자를 합친 안정 키(`${sourceId}:${externalId}`). */
+  listingId: string;
+  sourceId: ListingSourceId;
+  externalId: string;
+  complexId: string | null;
+  complexName: string;
+  lawdCd: string;
+  legalDongCode: string | null;
+  dong: string;
+  tradeType: ListingTradeType;
+  propertyType: ListingPropertyType;
+  areaM2: number;
+  floor: number | null;
+  totalFloor: number | null;
+  priceKrw: number | null;
+  depositKrw: number | null;
+  monthlyRentKrw: number | null;
+  /** 호가 기준 평당가(원/평). 매매 호가가 없으면 보증금 기준으로 계산한다. */
+  pricePerPyeong: number;
+  /** 매물 등록일(YYYY-MM-DD). 소스가 등록일을 주지 않으면 최초 관측일. */
+  listedAt: string;
+  /** 중개사 확인매물일(YYYY-MM-DD). 직거래·동네 매물은 null. */
+  confirmedAt: string | null;
+  agentName: string | null;
+  agentType: 'realtor' | 'owner' | 'unknown';
+  /** 매물 설명의 급매·급처 키워드 판정 결과. */
+  urgent: boolean;
+  /** 매물 설명 원문(판정 근거 확인용, 화면에는 요약만 보여준다). */
+  description: string | null;
+  status: ListingStatus;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  /** 최근 관측 이력(오래된 순). API는 최대 12개만 내려준다. */
+  priceHistory: ListingPricePoint[];
+}
+
+/** 수집 실행이 남기는 호가 관측 기록. listing_price_history 테이블 한 행에 대응한다. */
+export interface ListingPriceObservation {
+  listingId: string;
+  observedAt: string;
+  priceKrw: number | null;
+  depositKrw: number | null;
+  monthlyRentKrw: number | null;
+  previousPriceKrw: number | null;
+  changeKrw: number | null;
+  changePct: number | null;
+  note: string | null;
+}
+
+/** 기준 시세(같은 단지·면적 구간 최근 N개월 중위 매매가). */
+export interface MarketReferenceEntry {
+  complexId: string;
+  areaBand: AreaBandKey;
+  medianPriceKrw: number;
+  medianPricePerPyeong: number;
+  samples: number;
+  asOfMonth: string;
+}
+
+export type LiveListingSignalCode =
+  | 'market_discount'
+  | 'price_cut'
+  | 'freshness'
+  | 'step_cut'
+  | 'urgent_keyword'
+  | 'direct_trade'
+  | 'stale'
+  | 'thin_reference';
+
+/** 호가 매물 점수 근거. 화면은 이 문장을 그대로 보여준다. */
+export interface LiveListingSignal {
+  code: LiveListingSignalCode;
+  label: string;
+  points: number;
+  detail: string;
+}
+
+/** 실시간 호가 레이더의 매물 단위 결과. */
+export interface LiveListingRow extends LiveListing {
+  areaBand: AreaBandKey;
+  /** 같은 단지·면적 구간 최근 6개월 중위 매매가(원). 표본 부족이면 null. */
+  medianPriceKrw: number | null;
+  medianPricePerPyeong: number | null;
+  referenceSamples: number;
+  /** (호가 − 기준 시세) ÷ 기준 시세 × 100. 음수면 시세보다 싸다. */
+  discountPct: number | null;
+  /** 직전 관측 대비 변동률(%). 음수가 인하. */
+  cutPct: number | null;
+  cutKrw: number | null;
+  /** 관측 이력상 최고 호가 대비 변동률(%). 음수가 인하. */
+  peakCutPct: number | null;
+  daysListed: number;
+  /** 마지막 인하가 관측된 뒤 지난 일수. 인하 이력이 없으면 null. */
+  daysSinceCut: number | null;
+  liveScore: number;
+  grade: DealGrade;
+  signals: LiveListingSignal[];
+  /** 수집 시각(마지막 관측). */
+  asOf: string;
+}
+
+export interface LiveListingUniverse {
+  /** 스코프 안에서 훑은 매물 수(중복 제거 후). */
+  listings: number;
+  /** 호가가 있는 매매 매물 수(점수 대상). */
+  saleListings: number;
+  /** 기준 시세를 만들 수 있었던 (단지, 면적 구간) 수. */
+  referenceGroups: number;
+  /** 기준 시세 표본이 부족해 할인율을 계산하지 못한 매물 수. */
+  thinReferenceListings: number;
+  /** 채널별 매물 수. */
+  bySource: Record<ListingSourceId, number>;
+  asOfMonth: string;
+  generatedAt: string;
+}
+
+/** 스토어가 읽어 넘기는 실시간 호가 표본. 점수·필터는 shared 함수가 계산한다. */
+export interface LiveListingSet {
+  listings: LiveListing[];
+  references: MarketReferenceEntry[];
+  asOfMonth: string;
+  generatedAt: string;
+  bySource: Record<ListingSourceId, number>;
+}

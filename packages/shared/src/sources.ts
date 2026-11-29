@@ -40,6 +40,28 @@ export const SOURCE_CATALOG: SourceDescriptor[] = [
     requiresKey: true,
   },
   {
+    sourceId: SOURCE_IDS.naverLand,
+    name: '실시간 호가 — 단지 중개 매물',
+    provider: '네이버 부동산(비공식 조회 경로)',
+    endpoint: 'https://new.land.naver.com/api/articles/complex/{complexNo}',
+    license: '서비스 이용약관상 개인 조회 범위 — 재배포·상업적 이용은 별도 허락 필요',
+    updateCycle: '실시간(권장 수집 주기 10분, 단지 단위 순차 호출)',
+    asOfPolicy:
+      '호가는 관측 시점의 희망 가격이며 실거래가가 아니다. 429·CAPTCHA 응답이 오면 수집을 멈추고 다음 주기로 미룬다.',
+    requiresKey: false,
+  },
+  {
+    sourceId: SOURCE_IDS.daangnRealestate,
+    name: '실시간 호가 — 동네 직거래 매물',
+    provider: '당근 부동산(비공식 조회 경로)',
+    endpoint: 'https://realty.daangn.com/graphql',
+    license: '서비스 이용약관상 개인 조회 범위 — 재배포·상업적 이용은 별도 허락 필요',
+    updateCycle: '실시간(권장 수집 주기 10분, 동네 단위)',
+    asOfPolicy:
+      '직거래·중개 매물이 섞여 있고 소유주가 직접 등록한 매물은 확인일이 없다. 삭제된 매물은 status=removed로 표시하고 이력을 남긴다.',
+    requiresKey: false,
+  },
+  {
     sourceId: SOURCE_IDS.ecosCpi,
     name: '소비자물가지수',
     provider: '한국은행 ECOS Open API',

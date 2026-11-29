@@ -374,6 +374,60 @@ describe('PostgreSQL 스키마와 PgStore (PGlite)', () => {
     expect(deal?.signals.length).toBeGreaterThan(0);
   });
 
+  it('PgStore가 실시간 호가 매물·가격 이력·기준 시세를 읽는다', async () => {
+    await db.query(
+      `INSERT INTO live_listings (
+         listing_id, source_id, external_id, complex_id, complex_name, lawd_cd, legal_dong_code, dong,
+         trade_type, property_type, area_m2, floor, total_floor, price_krw, deposit_krw, monthly_rent_krw,
+         price_per_pyeong, listed_at, confirmed_at, agent_name, agent_type, urgent, description, status,
+         first_seen_at, last_seen_at
+       ) VALUES
+         ('naver_land:NV-PG-1', 'naver_land', 'NV-PG-1', 'MOLIT-26230-002', '서면아이파크', '26230', '2623010200', '전포동',
+          'sale', 'apartment', 84.97, 12, 25, 640000000, NULL, NULL,
+          24850000, '2026-11-20', '2026-11-27', '전포공인중개사', 'realtor', true, '급매 · 즉시 입장', 'active',
+          '2026-11-20T01:00:00Z', '2026-11-29T09:00:00Z'),
+         ('naver_land:NV-PG-2', 'naver_land', 'NV-PG-2', 'MOLIT-26230-002', '서면아이파크', '26230', '2623010200', '전포동',
+          'sale', 'apartment', 84.97, 9, 25, 690000000, NULL, NULL,
+          26800000, '2026-11-18', NULL, '전포공인중개사', 'realtor', false, NULL, 'removed',
+          '2026-11-18T01:00:00Z', '2026-11-26T09:00:00Z')`,
+    );
+    await db.query(
+      `INSERT INTO listing_price_history (listing_id, observed_at, price_krw, previous_price_krw, change_krw, change_pct, note)
+       VALUES ('naver_land:NV-PG-1', '2026-11-24T09:00:00Z', 680000000, NULL, NULL, NULL, '최초 관측'),
+              ('naver_land:NV-PG-1', '2026-11-29T09:00:00Z', 640000000, 680000000, -40000000, -5.9, '인하')`,
+    );
+
+    const set = await store.liveListingSet({ lawdCds: ['26230'], referenceMonths: 6 });
+    expect(set.listings).toHaveLength(1);
+    expect(set.listings[0]).toMatchObject({
+      listingId: 'naver_land:NV-PG-1',
+      sourceId: 'naver_land',
+      complexId: 'MOLIT-26230-002',
+      complexName: '서면아이파크',
+      dong: '전포동',
+      tradeType: 'sale',
+      areaM2: 84.97,
+      priceKrw: 640_000_000,
+      urgent: true,
+      agentType: 'realtor',
+      status: 'active',
+    });
+    expect(set.listings[0]?.priceHistory).toHaveLength(2);
+    expect(set.listings[0]?.priceHistory[1]?.changePct).toBe(-5.9);
+    expect(set.bySource.naver_land).toBe(1);
+    expect(set.asOfMonth).toBe('2026-09');
+
+    const reference = set.references.find(
+      (row) => row.complexId === 'MOLIT-26230-002' && row.areaBand === '60to85',
+    );
+    expect(reference).toBeDefined();
+    expect(reference?.samples).toBe(4);
+    expect(reference?.medianPriceKrw).toBe(699_000_000);
+
+    const otherDistrict = await store.liveListingSet({ lawdCds: ['26290'] });
+    expect(otherDistrict.listings).toHaveLength(0);
+  });
+
   it('알림 규칙을 저장하고 다시 조회한다(text[]·numeric 컬럼 포함)', async () => {
     const rule = {
       ruleId: 'rule_pg_001',

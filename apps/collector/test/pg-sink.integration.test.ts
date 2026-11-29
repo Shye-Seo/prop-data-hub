@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
-import { SAMPLE_REGIONS, buildSampleRentTransactions, buildSampleTransactions } from '@prop/shared';
+import { SAMPLE_REGIONS, buildSampleRentTransactions, buildSampleTransactions, createLiveListing } from '@prop/shared';
 import { PgSink } from '../src/db/pg-sink';
 import { MemorySink } from '../src/sink';
 import type { Queryable } from '../src/db/queryable';
@@ -155,6 +155,80 @@ describe('PgSink (PGlite)', () => {
     );
     expect(stored.rows[0]?.resolved_at).not.toBeNull();
     expect(stored.rows[0]?.payload).toMatchObject({ lawdCd: '26350' });
+  });
+
+  it('실시간 호가를 업서트하고 가격 이력·삭제 상태를 남긴다', async () => {
+    const base = createLiveListing({
+      sourceId: 'naver_land',
+      externalId: 'NV-PG-1',
+      complexId: 'MOLIT-26290-001',
+      complexName: '문현베스티움',
+      lawdCd: '26290',
+      legalDongCode: '2629010900',
+      dong: '문현동',
+      areaM2: 84.98,
+      priceKrw: 800_000_000,
+      listedAt: '2026-11-20',
+      agentName: '문현공인중개사',
+      description: '급매',
+      observedAt: '2026-11-29T09:00:00.000Z',
+    });
+    const first = await sink.upsertLiveListings([base], [
+      {
+        listingId: base.listingId,
+        observedAt: '2026-11-29T09:00:00.000Z',
+        priceKrw: 800_000_000,
+        depositKrw: null,
+        monthlyRentKrw: null,
+        previousPriceKrw: null,
+        changeKrw: null,
+        changePct: null,
+        note: '최초 관측',
+      },
+    ]);
+    expect(first).toEqual({ inserted: 1, updated: 0 });
+
+    const cheaper = { ...base, priceKrw: 760_000_000, lastSeenAt: '2026-11-29T09:10:00.000Z' };
+    const second = await sink.upsertLiveListings([cheaper], [
+      {
+        listingId: base.listingId,
+        observedAt: '2026-11-29T09:10:00.000Z',
+        priceKrw: 760_000_000,
+        depositKrw: null,
+        monthlyRentKrw: null,
+        previousPriceKrw: 800_000_000,
+        changeKrw: -40_000_000,
+        changePct: -5,
+        note: '인하',
+      },
+    ]);
+    expect(second).toEqual({ inserted: 0, updated: 1 });
+
+    const stored = await db.query<{ price_krw: string; status: string }>(
+      'SELECT price_krw, status FROM live_listings WHERE listing_id = $1',
+      [base.listingId],
+    );
+    expect(Number(stored.rows[0]?.price_krw)).toBe(760_000_000);
+    expect(stored.rows[0]?.status).toBe('active');
+
+    const history = await db.query<{ count: string; first_note: string }>(
+      `SELECT count(*)::text AS count, min(note) AS first_note FROM listing_price_history WHERE listing_id = $1`,
+      [base.listingId],
+    );
+    expect(Number(history.rows[0]?.count)).toBe(2);
+    expect(history.rows[0]?.first_note).toBe('인하');
+
+    const snapshots = await sink.listLiveListings('naver_land');
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0]?.priceKrw).toBe(760_000_000);
+
+    // 사라진 매물은 행을 지우지 않고 상태만 바뀐다.
+    await sink.upsertLiveListings([], [], [base.listingId]);
+    const removed = await db.query<{ status: string }>('SELECT status FROM live_listings WHERE listing_id = $1', [
+      base.listingId,
+    ]);
+    expect(removed.rows[0]?.status).toBe('removed');
+    expect(await sink.listLiveListings('naver_land')).toHaveLength(0);
   });
 
   it('파이프라인을 실제 DB에 끝까지 실행하고 실행 이력을 남긴다', async () => {

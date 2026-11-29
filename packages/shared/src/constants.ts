@@ -7,6 +7,10 @@ export const SOURCE_IDS = {
   molitAptRent: 'molit_apt_rent',
   ecosRates: 'ecos_rates',
   ecosCpi: 'ecos_cpi',
+  /** 실시간 호가 — 단지 중개 매물. 비공식 엔드포인트라 약관·차단 정책을 함께 본다. */
+  naverLand: 'naver_land',
+  /** 실시간 호가 — 동네 직거래 매물. */
+  daangnRealestate: 'daangn_realestate',
 } as const;
 
 export type SourceId = (typeof SOURCE_IDS)[keyof typeof SOURCE_IDS];
@@ -26,6 +30,8 @@ export const EVENT_NAMES = [
   'cash_plan_calculate',
   'drawdown_filter_change',
   'pipeline_source_inspect',
+  'live_listing_filter_change',
+  'live_listing_click',
   'funnel_step_complete',
 ] as const;
 

@@ -61,6 +61,12 @@ function shouldRetry(status: number | null): boolean {
  * - Retry-After 헤더를 우선 적용
  * - 재시도 전 rate-limit 토큰 획득
  */
+export interface HttpRequestOptions {
+  method?: 'GET' | 'POST';
+  body?: string;
+  headers?: Record<string, string>;
+}
+
 export class HttpClient {
   private readonly timeoutMs: number;
   private readonly policy: RetryPolicy;
@@ -84,6 +90,15 @@ export class HttpClient {
   }
 
   async get(url: string): Promise<HttpResult> {
+    return this.request(url, {});
+  }
+
+  /** POST 요청(비공식 GraphQL 조회 등). 재시도·rate-limit 규칙은 GET과 같다. */
+  async post(url: string, body: string, headers: Record<string, string> = {}): Promise<HttpResult> {
+    return this.request(url, { method: 'POST', body, headers });
+  }
+
+  private async request(url: string, options: HttpRequestOptions): Promise<HttpResult> {
     let lastError: HttpError | null = null;
 
     for (let attempt = 1; attempt <= this.policy.maxAttempts; attempt += 1) {
@@ -93,7 +108,12 @@ export class HttpClient {
       const timer = setTimeout(() => controller.abort(), this.timeoutMs);
 
       try {
-        const response = await this.fetchImpl(url, { signal: controller.signal });
+        const response = await this.fetchImpl(url, {
+          method: options.method ?? 'GET',
+          headers: options.method === 'POST' ? { 'content-type': 'application/json', ...options.headers } : options.headers,
+          body: options.body,
+          signal: controller.signal,
+        });
         const body = await response.text();
         const headers: Record<string, string> = {};
         response.headers.forEach((value, key) => {

@@ -120,6 +120,28 @@ const pipelineSourceProps = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
+const liveListingFilterProps = z.object({
+  lawdCds: z.array(z.string().regex(/^\d{5}$/)).max(8),
+  areaBand: z.enum(['under60', '60to85', '85to115', 'over115', 'all']),
+  tradeType: z.enum(['sale', 'jeonse', 'monthly', 'all']),
+  sourceIds: z.array(z.enum(['naver_land', 'daangn_realestate'])).max(2).optional(),
+  minDiscountPct: z.number().min(0).max(50),
+  minCutPct: z.number().min(0).max(50),
+  maxDaysListed: z.number().int().min(0).max(365),
+  resultCount: z.number().int().nonnegative(),
+});
+
+const liveListingClickProps = z.object({
+  listingId: z.string().min(1).max(120),
+  sourceId: z.enum(['naver_land', 'daangn_realestate']),
+  complexId: z.string().max(64).optional(),
+  priceKrw: z.number().int().nonnegative(),
+  areaM2: z.number().positive().max(500),
+  discountPct: z.number().min(-100).max(200).optional(),
+  cutPct: z.number().min(-100).max(200).optional(),
+  liveScore: z.number().int().min(0).max(100).optional(),
+});
+
 const funnelStepProps = z.object({
   step: z.enum(FUNNEL_STEPS.map((step) => step.key) as [FunnelStepKey, ...FunnelStepKey[]]),
   route: z.string().max(120),
@@ -141,6 +163,8 @@ export const EVENT_PROP_SCHEMAS = {
   cash_plan_calculate: cashPlanProps,
   drawdown_filter_change: drawdownFilterProps,
   pipeline_source_inspect: pipelineSourceProps,
+  live_listing_filter_change: liveListingFilterProps,
+  live_listing_click: liveListingClickProps,
   funnel_step_complete: funnelStepProps,
 } as const;
 
@@ -330,6 +354,26 @@ export const EVENT_CATALOG: EventDefinition[] = [
     kpi: ['출처 확인 세션', '실행 상세 열람률', 'DLQ 확인 건수'],
     retentionDays: 400,
     owner: '데이터 운영',
+  },
+  {
+    name: 'live_listing_filter_change',
+    label: '실시간 호가 조건 변경',
+    description: '급매 레이더의 실시간 호가 탭에서 구·면적·인하율·게시 기간 조건을 바꾼 시점.',
+    trigger: '호가 필터 확정 시 1회(800ms 디바운스)',
+    props: ['lawdCds', 'areaBand', 'tradeType', 'sourceIds', 'minDiscountPct', 'minCutPct', 'maxDaysListed', 'resultCount'],
+    kpi: ['호가 탭 사용 세션', '인하 조건별 결과 수', '실거래 탭 대비 체류'],
+    retentionDays: 400,
+    owner: '프로덕트 분석',
+  },
+  {
+    name: 'live_listing_click',
+    label: '호가 매물 클릭',
+    description: '실시간 호가 표에서 매물 상세(가격 이력·점수 근거)를 연 시점.',
+    trigger: '호가 표 행을 눌러 상세를 열 때 1회',
+    props: ['listingId', 'sourceId', 'complexId', 'priceKrw', 'areaM2', 'discountPct', 'cutPct', 'liveScore'],
+    kpi: ['호가 매물 클릭 수', '인하 매물 클릭 전환', '채널별 클릭 비중'],
+    retentionDays: 400,
+    owner: '프로덕트 분석',
   },
   {
     name: 'funnel_step_complete',

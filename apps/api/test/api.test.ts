@@ -136,7 +136,9 @@ describe('API', () => {
     expect(body.items[0].startedAt >= body.items[1].startedAt).toBe(true);
     expect(body.summary.failed).toBeGreaterThanOrEqual(1);
 
-    const detail = await server.inject({ method: 'GET', url: '/api/v1/pipeline/runs/run_20261118_0200_molit' });
+    const partial = body.items.find((run: { status: string }) => run.status === 'partial');
+    expect(partial).toBeDefined();
+    const detail = await server.inject({ method: 'GET', url: `/api/v1/pipeline/runs/${partial.runId}` });
     expect(detail.statusCode).toBe(200);
     expect(detail.json().tasks).toHaveLength(6);
     expect(detail.json().tasks.filter((task: { status: string }) => task.status === 'failed')).toHaveLength(1);
@@ -245,7 +247,7 @@ describe('API', () => {
     expect(Object.keys(document.paths)).toEqual(
       expect.arrayContaining(['/api/v1/transactions', '/api/v1/events', '/api/v1/rents', '/api/v1/market/jeonse-ratio']),
     );
-    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(11);
+    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(13);
 
     const html = await server.inject({ method: 'GET', url: '/api-docs' });
     expect(html.statusCode).toBe(200);
@@ -307,6 +309,86 @@ describe('API', () => {
 
     const badDiscount = await server.inject({ method: 'GET', url: '/api/v1/radar/deals?maxDiscountPct=80' });
     expect(badDiscount.statusCode).toBe(400);
+  });
+
+  it('실시간 호가 급매를 시세 대비 할인·직전 인하·점수와 함께 반환한다', async () => {
+    const response = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?limit=50' });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.total).toBeGreaterThanOrEqual(body.items.length);
+    expect(body.asOfMonth).toBe('2026-09');
+    expect(body.generatedAt).toEqual(expect.any(String));
+    expect(body.definition).toContain('호가');
+    expect(body.note).toContain('실거래가');
+    expect(body.summary.count).toBe(body.total);
+    expect(body.universe.referenceGroups).toBeGreaterThan(0);
+
+    const sources = new Set(body.items.map((item: { sourceId: string }) => item.sourceId));
+    expect(sources.has('naver_land')).toBe(true);
+    expect(sources.has('daangn_realestate')).toBe(true);
+
+    for (const item of body.items) {
+      expect(item.tradeType).toBe('sale');
+      expect(item.priceKrw).toBeGreaterThan(0);
+      expect(item.liveScore).toBeGreaterThanOrEqual(0);
+      expect(item.liveScore).toBeLessThanOrEqual(100);
+      expect(item.priceHistory.length).toBeGreaterThanOrEqual(1);
+      expect(item.signals.length).toBeGreaterThan(0);
+      expect(['strong', 'good', 'watch', 'marginal']).toContain(item.grade);
+    }
+    const scores = body.items.map((item: { liveScore: number }) => item.liveScore);
+    expect([...scores].sort((a: number, b: number) => b - a)).toEqual(scores);
+  });
+
+  it('실시간 호가 필터(구·면적·인하율·게시 기간·채널)가 각각 동작한다', async () => {
+    const all = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?limit=200' });
+    const allItems = all.json().items as Array<{ lawdCd: string; areaBand: string; cutPct: number | null; discountPct: number | null; daysListed: number; sourceId: string }>;
+    expect(allItems.length).toBeGreaterThan(0);
+
+    const lawd = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?lawdCds=26290&limit=200' });
+    expect(lawd.statusCode).toBe(200);
+    expect(lawd.json().items.length).toBeGreaterThan(0);
+    for (const item of lawd.json().items) expect(item.lawdCd).toBe('26290');
+
+    const band = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?areaBand=60to85&limit=200' });
+    for (const item of band.json().items) expect(item.areaBand).toBe('60to85');
+
+    const cut = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?minCutPct=3&limit=200' });
+    expect(cut.json().total).toBeGreaterThan(0);
+    expect(cut.json().total).toBeLessThan(all.json().total);
+    for (const item of cut.json().items) {
+      expect(item.cutPct).not.toBeNull();
+      expect(item.cutPct).toBeLessThanOrEqual(-3);
+    }
+
+    const deep = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?minDiscountPct=5&limit=200' });
+    for (const item of deep.json().items) expect(item.discountPct).toBeLessThanOrEqual(-5);
+
+    const fresh = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?maxDaysListed=7&limit=200' });
+    expect(fresh.json().items.length).toBeGreaterThan(0);
+    for (const item of fresh.json().items) expect(item.daysListed).toBeLessThanOrEqual(7);
+
+    const daangn = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?sourceIds=daangn_realestate&limit=200' });
+    expect(daangn.json().items.length).toBeGreaterThan(0);
+    for (const item of daangn.json().items) expect(item.sourceId).toBe('daangn_realestate');
+
+    const paged = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?limit=3&offset=2' });
+    expect(paged.json().items).toHaveLength(3);
+    expect(paged.json().total).toBe(all.json().total);
+  });
+
+  it('실시간 호가 파라미터가 잘못되면 400을 낸다', async () => {
+    const badLawd = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?lawdCds=262' });
+    expect(badLawd.statusCode).toBe(400);
+    expect(badLawd.json().issues[0].path).toBe('lawdCds');
+
+    const badSource = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?sourceIds=joongna' });
+    expect(badSource.statusCode).toBe(400);
+    expect(badSource.json().issues[0].path).toBe('sourceIds');
+
+    const badTrade = await server.inject({ method: 'GET', url: '/api/v1/radar/live-listings?tradeType=buy' });
+    expect(badTrade.statusCode).toBe(400);
   });
 
   it('알림 규칙을 저장하고 미리보기·행동 이벤트를 함께 남긴다', async () => {

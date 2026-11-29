@@ -1,8 +1,11 @@
 import {
+  LIVE_PRICE_HISTORY_LIMIT,
   aggregateMonthly,
   aggregateRatioSeries,
+  buildMarketReference,
   buildRadarDealSet,
   buildSampleDataset,
+  buildSampleLiveListings,
   isCountableTransaction,
   jeonseRatioSeries,
   recentMonths,
@@ -13,6 +16,9 @@ import {
   type AptTransaction,
   type BehaviorEventRecord,
   type DeadLetterEntry,
+  type LiveListing,
+  type LiveListingSet,
+  type ListingSourceId,
   type MacroIndicator,
   type MonthlyPricePoint,
   type PipelineRun,
@@ -26,6 +32,7 @@ import type {
   EventInsertResult,
   EventStats,
   JeonseRatioRow,
+  LiveListingScope,
   RentFilter,
   RadarScope,
   RentPage,
@@ -51,6 +58,8 @@ export class MemoryStore implements Store {
   private readonly eventIds = new Set<string>();
   private readonly alertRules = new Map<string, AlertRule>();
   private radarCache = new Map<string, RadarDealSet>();
+  private readonly liveListings: LiveListing[];
+  private liveCache = new Map<string, LiveListingSet>();
 
   constructor(seed = buildSampleDataset()) {
     this.transactions = [...seed.transactions];
@@ -62,6 +71,8 @@ export class MemoryStore implements Store {
     this.runs = seed.pipelineRuns;
     this.runTasks = seed.runTasks;
     this.deadLetters = seed.deadLetters;
+    // 실시간 호가는 '지금' 기준 표본이라 스토어를 만들 때 한 번 생성한다.
+    this.liveListings = buildSampleLiveListings();
   }
 
   async listRegions(): Promise<Region[]> {
@@ -227,6 +238,48 @@ export class MemoryStore implements Store {
     });
     if (this.radarCache.size > 8) this.radarCache.clear();
     this.radarCache.set(key, set);
+    return set;
+  }
+
+  /**
+   * 실시간 호가 표본. 샘플 매물을 (구) 범위로 자르고, 기준 시세는 샘플 실거래에서 6개월 중위가로 만든다.
+   * 서버(PgStore)는 같은 값을 DB에서 읽으므로 점수 계산은 라우트가 shared 함수로 한 번만 한다.
+   */
+  async liveListingSet(scope: LiveListingScope): Promise<LiveListingSet> {
+    const now = scope.now ?? new Date().toISOString();
+    const key = `${(scope.lawdCds ?? []).join(',')}|${now.slice(0, 10)}|${scope.referenceMonths ?? 6}|${scope.minReferenceSamples ?? 3}`;
+    const cached = this.liveCache.get(key);
+    if (cached) return cached;
+
+    const lawdSet = scope.lawdCds && scope.lawdCds.length > 0 ? new Set(scope.lawdCds) : null;
+    const latestMonth = this.transactions
+      .filter((row) => !row.canceled)
+      .map((row) => row.dealMonth)
+      .sort()
+      .at(-1);
+    const referenceSet = buildMarketReference({
+      transactions: this.transactions.filter((row) => (lawdSet ? lawdSet.has(row.lawdCd) : true)),
+      endMonth: latestMonth,
+      referenceMonths: scope.referenceMonths ?? 6,
+      minSamples: scope.minReferenceSamples ?? 3,
+    });
+
+    const historyLimit = scope.historyLimit ?? LIVE_PRICE_HISTORY_LIMIT;
+    const listings = this.liveListings
+      .filter((row) => (lawdSet ? lawdSet.has(row.lawdCd) : true))
+      .map((row) => ({ ...row, priceHistory: row.priceHistory.slice(-historyLimit) }));
+    const bySource: Record<ListingSourceId, number> = { naver_land: 0, daangn_realestate: 0 };
+    for (const row of listings) bySource[row.sourceId] += 1;
+
+    const set: LiveListingSet = {
+      listings,
+      references: referenceSet.references,
+      asOfMonth: referenceSet.asOfMonth || latestMonth || '',
+      generatedAt: now,
+      bySource,
+    };
+    if (this.liveCache.size > 8) this.liveCache.clear();
+    this.liveCache.set(key, set);
     return set;
   }
 

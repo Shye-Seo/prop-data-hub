@@ -4,8 +4,12 @@ import {
   DEFAULT_ALERT_RULE,
   DEAL_SCORE_SUMMARY,
   LARGE_COMPLEX_HOUSEHOLDS,
+  LIVE_SCORE_SUMMARY,
   buildAlertPreview,
+  buildLiveListingRadar,
+  filterLiveListings,
   filterRadarDeals,
+  liveListingSummary,
   normalizeAlertRule,
   radarSummary,
   toBehaviorEventRecord,
@@ -13,6 +17,8 @@ import {
   type AlertChannel,
   type AlertRuleDraft,
   type AreaBandKey,
+  type ListingSourceId,
+  type ListingTradeType,
 } from '@prop/shared';
 import type { Store } from '../store/types';
 import { lawdCdSchema, paginationSchema, sendValidationError } from './validation';
@@ -46,6 +52,34 @@ const radarQuerySchema = paginationSchema
     ...value,
     limit: Math.min(value.limit, 200),
   }));
+
+const sourceListSchema = z
+  .string()
+  .optional()
+  .transform((value) => (value ? value.split(',').map((code) => code.trim()).filter(Boolean) : undefined))
+  .refine((codes) => !codes || codes.every((code) => code === 'naver_land' || code === 'daangn_realestate'), {
+    message: 'sourceIds는 naver_land, daangn_realestate 중에서 쉼표로 구분해야 합니다',
+  })
+  .transform((codes) => (codes ? [...new Set(codes)] : undefined));
+
+const liveListingQuerySchema = paginationSchema
+  .extend({
+    lawdCds: lawdListSchema,
+    areaBand: areaBandSchema.default('all'),
+    tradeType: z.enum(['sale', 'jeonse', 'monthly', 'all']).default('sale'),
+    sourceIds: sourceListSchema,
+    minDiscountPct: z.coerce.number().min(0).max(50).default(0),
+    minCutPct: z.coerce.number().min(0).max(50).default(0),
+    maxDaysListed: z.coerce.number().int().min(0).max(365).default(0),
+    cutWithinDays: z.coerce.number().int().min(0).max(365).default(0),
+    minScore: z.coerce.number().int().min(0).max(100).default(0),
+    referenceMonths: z.coerce.number().int().min(3).max(12).default(6),
+    onlyUrgent: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => value === 'true'),
+  })
+  .transform((value) => ({ ...value, limit: Math.min(value.limit, 200) }));
 
 const alertRuleBodySchema = z.object({
   name: z.string().trim().min(1).max(60),
@@ -116,6 +150,72 @@ export async function registerRadarRoutes(server: FastifyInstance, store: Store)
         '할인율 = (거래가 − 같은 단지·면적 구간 최근 6개월 중위 매매가) ÷ 중위 매매가 × 100. ' +
         '점수 = 할인율 45 + 전세가율 20 + 3개월 거래량 15 + 단지 규모 20.',
       note: '기준 시세 표본이 3건 미만인 (단지, 면적 구간)은 목록에서 제외한다.',
+    };
+  });
+
+  /**
+   * 실시간 호가 급매. 실거래 레이더(/radar/deals)와 같은 응답 골격(items·total·summary·universe)을 써서
+   * 화면이 두 탭을 같은 컴포넌트로 그릴 수 있게 한다.
+   */
+  server.get<{ Querystring: Record<string, string> }>('/api/v1/radar/live-listings', async (request, reply) => {
+    const parsed = liveListingQuerySchema.safeParse(request.query ?? {});
+    if (!parsed.success) return sendValidationError(reply, parsed.error);
+    const query = parsed.data;
+
+    const set = await store.liveListingSet({
+      lawdCds: query.lawdCds,
+      referenceMonths: query.referenceMonths,
+    });
+    const radar = buildLiveListingRadar({
+      listings: set.listings,
+      references: set.references,
+      now: set.generatedAt,
+    });
+    const filtered = filterLiveListings(radar.rows, {
+      lawdCds: query.lawdCds,
+      areaBand: query.areaBand,
+      tradeType: query.tradeType as ListingTradeType | 'all',
+      sourceIds: query.sourceIds as ListingSourceId[] | undefined,
+      minDiscountPct: query.minDiscountPct,
+      minCutPct: query.minCutPct,
+      maxDaysListed: query.maxDaysListed,
+      cutWithinDays: query.cutWithinDays,
+      onlyUrgent: query.onlyUrgent,
+      minScore: query.minScore,
+    });
+
+    return {
+      items: filtered.slice(query.offset, query.offset + query.limit),
+      total: filtered.length,
+      limit: query.limit,
+      offset: query.offset,
+      generatedAt: set.generatedAt,
+      asOfMonth: set.asOfMonth,
+      filter: {
+        lawdCds: query.lawdCds ?? [],
+        areaBand: query.areaBand,
+        tradeType: query.tradeType,
+        sourceIds: query.sourceIds ?? [],
+        minDiscountPct: query.minDiscountPct,
+        minCutPct: query.minCutPct,
+        maxDaysListed: query.maxDaysListed,
+        cutWithinDays: query.cutWithinDays,
+        minScore: query.minScore,
+        referenceMonths: query.referenceMonths,
+      },
+      summary: liveListingSummary(filtered),
+      universe: {
+        ...radar.universe,
+        referenceGroups: set.references.length,
+        bySource: set.bySource,
+      },
+      scoreWeights: LIVE_SCORE_SUMMARY,
+      definition:
+        '할인율 = (현재 호가 − 같은 단지·면적 구간 최근 6개월 중위 매매가) ÷ 중위 매매가 × 100. ' +
+        '인하율 = (현재 호가 − 직전 관측 호가) ÷ 직전 관측 호가 × 100. ' +
+        '점수 = 시세 할인 40 + 직전 인하 30 + 신선도 15 + 급매 키워드 10 + 직거래 5.',
+      note:
+        '호가는 중개사·소유주가 붙인 희망 가격이며 실거래가가 아닙니다. 수집이 차단(429·CAPTCHA)되면 그 실행은 중단되고 마지막 관측값을 유지합니다.',
     };
   });
 

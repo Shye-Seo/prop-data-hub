@@ -4,7 +4,8 @@
 TypeScript 풀스택 모노레포입니다. 공공데이터 수집 파이프라인, PostgreSQL 스키마, REST API, React 대시보드,
 행동 이벤트 수집 체계를 한 저장소에서 실행합니다. 전월세 표본으로 전세가율·이상 거래 리스크를 계산하고,
 부산 6개 구의 **350세대 이상 단지 매매가를 최근 중위가와 비교해 급매·저평가만 모으는 레이더**와 맞춤 알림 규칙을
-포함합니다. 실거주 매수자·전세 세입자를 위한 **전세 보증금 안전진단 · 입주 현금 계산 · 전고점 대비 하락률 랭킹**도
+포함합니다. 체결가만 보면 신고 지연 때문에 한두 달 늦으므로, **네이버 부동산·당근 부동산의 현재 호가를 주기적으로
+관측해 시세 대비 할인과 직전 호가 인하를 감지하는 실시간 축**을 같은 화면에 두었습니다. 실거주 매수자·전세 세입자를 위한 **전세 보증금 안전진단 · 입주 현금 계산 · 전고점 대비 하락률 랭킹**도
 같은 실거래 표본 위에서 계산합니다. 제품 화면은 **시장 개요 · 실거래 탐색 · 단지 비교 · 구별 리스크 · 급매 레이더 ·
 전세 안전진단 · 입주 현금 계산 · 전고점 하락률 · 금리 민감도** 아홉 개이고,
 수집 파이프라인·행동 이벤트·API 문서·지표 정의서는 운영 점검용 화면으로서 메뉴에 걸지 않고 주소
@@ -36,7 +37,7 @@ TypeScript 풀스택 모노레포입니다. 공공데이터 수집 파이프라�
 | 공공데이터 수집 파이프라인 | `apps/collector`, `packages/shared/src/normalize` | `pnpm --filter @prop/collector once` |
 | 멱등 업서트·재시도·DLQ | `infra/postgres/init.sql`, `apps/collector/src/pipeline.ts` | `pnpm --filter @prop/collector test` |
 | 출처·기준일 메타데이터 | `ingestion_sources`, `as_of_date`, `collected_at` 컬럼과 화면 | 운영 화면 `#pipeline` |
-| 지표·이벤트 정의 | `packages/shared/src/events.ts`(9종 이벤트, 5단계 퍼널) | 운영 화면 `#dictionary` |
+| 지표·이벤트 정의 | `packages/shared/src/events.ts`(15종 이벤트, 5단계 퍼널) | 운영 화면 `#dictionary` |
 | 전월세 수집·전세가율 | `apps/collector/src/sources/molit-rent.ts`, `packages/shared/src/risk.ts`, `v_jeonse_ratio_monthly` | `pnpm --filter @prop/collector once -- --rent` · 데모 › 구별 리스크 |
 | 이상치·리스크 스코어링 | `packages/shared/src/risk.ts`(수정 z-score·급락·배점) | `pnpm --filter @prop/shared test` |
 | 실시간 파이프라인 인스펙터 | `apps/web/src/components/EventInspector.tsx`, `src/lib/inspector.ts` | 운영 점검용 컴포넌트(제품 화면 미장착) |
@@ -48,6 +49,8 @@ TypeScript 풀스택 모노레포입니다. 공공데이터 수집 파이프라�
 | Docker Compose | `docker-compose.yml`, `infra/docker/*` | `docker compose up --build` |
 | AWS 아키텍처 | `infra/aws/` (CloudFormation + 운영 문서) | 배포 전 문서 |
 | 350세대+ 매매 급매 레이더 | `packages/shared/src/radar.ts`, `GET /api/v1/radar/deals`, `apps/web/src/pages/Radar.tsx` | 데모 › 급매 레이더 |
+| 실시간 호가 수집(중개·직거래) | `apps/collector/src/sources/naver-land.ts`, `daangn-realestate.ts`, `live/ingest.ts` | `pnpm --filter @prop/collector once -- --live-listings` |
+| 호가 인하·시세 대비 감지 | `packages/shared/src/live-listings.ts`, `GET /api/v1/radar/live-listings`, `live_listings`·`listing_price_history` | 데모 › 급매 레이더 › 실시간 호가 |
 | 기준 시세 대비 할인·매물 점수 | `radar.ts`(할인율 45 · 전세가율 20 · 거래량 15 · 규모 20) | `pnpm --filter @prop/shared test` |
 | 맞춤 알림 규칙·payload 미리보기 | `alert_rules` 테이블, `POST /api/v1/radar/alert-rules`, `alert_rule_create` 이벤트 | 데모 › 급매 레이더 › 알림 규칙 |
 | 전세 보증금 안전진단 | `packages/shared/src/jeonse-safety.ts`, `apps/web/src/pages/JeonseSafety.tsx` | 데모 › 전세 안전진단 |
@@ -55,7 +58,7 @@ TypeScript 풀스택 모노레포입니다. 공공데이터 수집 파이프라�
 | 입주 필요 현금 계산 | `packages/shared/src/cash-plan.ts`, `apps/web/src/pages/CashPlan.tsx` | 데모 › 입주 현금 계산 |
 | 취득세·중개보수·DSR 대출 한도 | `cash-plan.ts`(지방세법·공인중개사법 별표1·DSR 40%) | `pnpm --filter @prop/shared test` |
 | 전고점 대비 하락률 랭킹 | `packages/shared/src/drawdown.ts`, `apps/web/src/pages/Drawdown.tsx` | 데모 › 전고점 하락률 |
-| Playwright E2E | `e2e/app.spec.ts` (16 시나리오) | `pnpm test:e2e` |
+| Playwright E2E | `e2e/app.spec.ts` (17 시나리오) | `pnpm test:e2e` |
 
 ## 2. 구조
 
@@ -64,8 +67,8 @@ prop-data-hub/
 ├─ apps/
 │  ├─ web/          React 18 + Vite + Tailwind. 데모 모드에서는 번들 샘플 데이터로 동작
 │  ├─ api/          Fastify + pg + zod. 인메모리/PostgreSQL 스토어를 같은 인터페이스로 사용
-│  └─ collector/    수집 워커. 매매·전월세 MOLIT, ECOS 커넥터, rate-limit, 재시도, DLQ, 실행 이력
-├─ packages/shared/ 타입·zod 스키마·XML/JSON 정규화·거래 해시·지표 계산·급매 레이더·전세 안전진단·입주 현금·하락률 (web/api/collector 공용)
+│  └─ collector/    수집 워커. 매매·전월세 MOLIT, ECOS, 실시간 호가(네이버·당근) 어댑터, rate-limit, 재시도, DLQ, 실행 이력
+├─ packages/shared/ 타입·zod 스키마·XML/JSON 정규화·거래 해시·지표 계산·급매 레이더·실시간 호가 감지·전세 안전진단·입주 현금·하락률 (web/api/collector 공용)
 ├─ infra/
 │  ├─ postgres/init.sql   테이블·인덱스·파티션·집계 뷰·퍼널 함수
 │  ├─ docker/             API·collector·web 이미지, nginx 설정
@@ -88,6 +91,10 @@ prop-data-hub/
                                                         │
                         알림 규칙(alert_rules) ──▶ 매칭 ──▶ 카카오 알림톡·웹훅 payload 미리보기
 
+네이버·당근 호가 ──▶ collector(차단 감지·지터) ──▶ live_listings + listing_price_history
+                                                       │
+                         같은 기준 시세 ──▶ 시세 대비·직전 인하·점수 ──▶ GET /api/v1/radar/live-listings
+
 같은 매매/전월세 표본 ──▶ 전세 안전진단(전세가율·최우선변제·HUG) ──▶ 화면 #jeonse
                      ──▶ 입주 현금(취득세·중개보수·DSR 한도)   ──▶ 화면 #cash
                      ──▶ 전고점 하락률(단지·5㎡ 구간 24개월)   ──▶ 화면 #drawdown
@@ -109,6 +116,7 @@ pnpm dev:api                      # http://localhost:8080/api-docs
 # 수집 워커 (키 없이 샘플 응답으로 전체 경로 실행)
 pnpm --filter @prop/collector once                 # 매매 + ECOS
 pnpm --filter @prop/collector once -- --rent       # 전월세까지 수집(전세가율 원천)
+pnpm --filter @prop/collector once -- --live-listings  # 실시간 호가(네이버·당근) 수집 + 인하 감지
 pnpm --filter @prop/collector once -- --json
 pnpm --filter @prop/collector once -- --retry-dlq  # 실패 건 재시도(매매·전월세 구분)
 pnpm --filter @prop/collector once -- --lawdCd=26230,26290   # 지역을 좁혀 실행(기본값은 레이더 대상 6개 구)
@@ -135,6 +143,9 @@ API 서버는 `DATABASE_URL`이 있으면 PostgreSQL, 없으면 샘플 데이터
 | `MOLIT_SERVICE_KEY` | 공공데이터포털 국토교통부 아파트 매매 실거래가 서비스키(Decoding) |
 | `ECOS_API_KEY` | 한국은행 ECOS Open API 인증키 |
 | `MOLIT_REQUESTS_PER_SECOND` | 초당 요청 한도(기본 5). 일일 한도와 함께 조정 |
+| `LIVE_LISTINGS_REQUESTS_PER_SECOND` | 호가 수집 초당 요청 한도(기본 0.8). 1 미만 권장 |
+| `NAVER_COMPLEX_TARGETS` | 실서비스 네이버 단지번호 ↔ 단지 마스터 매핑(`단지번호,시군구,법정동코드,동,complexId,단지명`) |
+| `DAANGN_REGION_TARGETS` | 당근 동네 id ↔ 지역 매핑(`동네ID,시군구,법정동코드,동`) |
 | `DATABASE_URL` | 없으면 인메모리 모드 |
 
 ## 4. 수집 파이프라인
@@ -263,6 +274,48 @@ curl -X POST "http://localhost:8080/api/v1/radar/alert-rules" -H 'content-type: 
 - **실제 알림톡 발송·웹훅 호출은 하지 않습니다.** SENS 발신 프로필·템플릿 승인, 웹훅 URL·서명 시크릿은 배포
   환경에서 정해지며, 코드는 payload 형태(`PROP_RADAR_DEAL_01`)를 고정해 두었습니다.
 
+### 5.4 실시간 호가 레이더 (네이버·당근 · 호가 인하 감지)
+
+실거래 레이더가 계약 후 1~2개월 늦게 공개되는 체결가를 보는 것과 달리, 이 탭은 **지금 걸려 있는 호가**를 봅니다.
+급매 레이더 화면에서 `실거래 급매`와 `실시간 호가`를 전환하며, 두 축 모두 같은 단지·면적 구간(60·85·115㎡)의
+최근 6개월 중위 매매가를 기준 시세로 써서 숫자를 비교할 수 있게 했습니다.
+
+- **수집**: `apps/collector/src/sources/naver-land.ts`(단지별 중개 매물), `daangn-realestate.ts`(동네 직거래·중개).
+  둘 다 사이트가 쓰는 비공식 조회 경로입니다. 페이지 사이 1.2초 + 지터를 두고 초당 1회 미만으로 호출하며,
+  429·403·CAPTCHA가 오면 **재시도·우회 없이 그 실행을 끝내고** 마지막 관측값을 유지합니다.
+- **저장**: `live_listings`(현재 상태) + `listing_price_history`(값이 바뀔 때만 관측 기록). 사라진 매물은 행을 지우지 않고
+  `status='removed'`로 남겨 이력이 끊기지 않게 합니다.
+- **판정**:
+
+```
+할인율          = (현재 호가 − 기준 시세) ÷ 기준 시세 × 100                 (음수 = 시세보다 쌈)
+인하율          = (현재 호가 − 직전 관측 호가) ÷ 직전 관측 호가 × 100     (음수 = 인하)
+관측 최고 대비  = (현재 호가 − 관측 최고 호가) ÷ 관측 최고 호가 × 100     (단계 인하 합산)
+호가 점수(0~100) = 시세 할인 40 + 직전 인하 30 + 신선도 15 + 급매 키워드 10 + 직거래 5
+```
+
+| 항목 | 배점 |
+| --- | --- |
+| 시세 할인 | -3% 10 · -5% 20 · -7% 28 · -10% 34 · -15%↓ 40 |
+| 직전 인하 | -1.5% 10 · -3% 20 · -5% 26 · -7%↓ 30 |
+| 신선도 | 3일 이내 15 · 7일 12 · 14일 7 · 30일 3 |
+| 급매 키워드 | 설명에 급매·급처·가격조정 등이 있으면 10 |
+| 직거래 | 소유주 직접 등록 5 |
+
+- 기준 시세 표본이 3건 미만인 매물(동네 빌라·오피스텔 등)은 **시세 대비를 계산하지 않고** 직전 인하만 봅니다.
+  호가는 희망 가격이므로 화면·API·문서 어디서도 실거래가로 표기하지 않습니다.
+- 화면 표에는 단지·면적·층·호가·시세 대비·직전 대비·등록 경과일·점수를 두고, 행을 누르면 관측 이력(호가 변화 선),
+  기준 시세·표본, 점수 근거 문장, 확인매물일이 열립니다. 수집 채널은 표에서 `중개 매물`·`동네 직거래`로만 표기하고
+  사이트 이름은 매물 상세의 작은 각주로 둡니다.
+
+```bash
+# 지금 시세보다 5% 이상 싸고, 직전 호가 대비 3% 이상 내린 매물
+curl "http://localhost:8080/api/v1/radar/live-listings?minDiscountPct=5&minCutPct=3&limit=10"
+
+# 최근 7일 내 올라온 매물만, 당근 직거래 채널만
+curl "http://localhost:8080/api/v1/radar/live-listings?maxDaysListed=7&sourceIds=daangn_realestate"
+```
+
 ## 6. 실전 계산 3종 (전세 안전진단·입주 현금·전고점 하락률)
 
 세 화면 모두 `packages/shared`의 계산 함수 하나를 브라우저와 테스트가 같이 씁니다. 표본이 없거나 조건이 맞지 않으면
@@ -360,7 +413,7 @@ DSR 한도     = (연소득 × DSR − 기존 대출 연 원리금)을 월 상�
 
 - **테이블**: `ingestion_sources`, `regions`, `apartment_complexes`, `apt_transactions`, `apt_rent_transactions`,
   `macro_indicators`, `pipeline_runs`, `pipeline_run_tasks`, `dead_letter_queue`, `alert_rules`,
-  `user_behavior_events`(월 파티션), `event_funnel_daily`
+  `live_listings`(현재 호가), `listing_price_history`(관측 이력), `user_behavior_events`(월 파티션), `event_funnel_daily`
 - **뷰**: `v_jeonse_ratio_monthly`(단지·월·면적 구간 전세가율), `v_ingestion_quality`(수집 품질 점검)
 - **인덱스**: `apt_transactions` BRIN(계약일 기간 스캔), BTREE(지역·월·금액), GIN(단지명 tsvector),
   `apt_rent_transactions` BRIN(계약일) + BTREE(지역·월, 단지·월) + 전세 부분 인덱스,
@@ -389,6 +442,7 @@ DSR 한도     = (연소득 × DSR − 기존 대출 연 원리금)을 월 상�
 | GET | `/api/v1/rents` | 전월세 실거래(전세·월세, 기간·단지 필터) |
 | GET | `/api/v1/market/jeonse-ratio` | 월별 전세가율(단지·월·면적 구간 매칭) |
 | GET | `/api/v1/radar/deals` | 350세대+ 급매·저평가 레이더(할인율·점수·정렬) |
+| GET | `/api/v1/radar/live-listings` | 실시간 호가 급매(시세 대비 할인·직전 인하·점수) |
 | GET | `/api/v1/radar/alert-rules` | 저장된 알림 규칙 |
 | POST | `/api/v1/radar/alert-rules` | 알림 규칙 저장 + 카카오·웹훅 미리보기 + `alert_rule_create` |
 | GET | `/api/v1/macro` | 거시지표 시계열 |
@@ -412,7 +466,8 @@ DSR 한도     = (연소득 × DSR − 기존 대출 연 원리금)을 월 상�
 - 구별 리스크: 부산 6개 구의 중위 전세가율·평당가·거래량 비교 차트, 단지별 리스크 점수와 근거 신호,
   이상 거래 표본. 차트는 외부 CDN 없는 순수 SVG입니다.
 - 급매 레이더: 350세대 이상 토글, 구·평형대·목표 할인율·최소 점수 필터, 매물 점수와 근거 신호, 기준 시세 대비
-  할인율, 전세가율·갭, 맞춤 알림 규칙 저장과 카카오 알림톡·웹훅 payload 미리보기
+  할인율, 전세가율·갭, 맞춤 알림 규칙 저장과 카카오 알림톡·웹훅 payload 미리보기. 같은 화면의 **실시간 호가** 탭에서
+  현재 호가의 시세 대비·직전 인하·관측 이력·점수 근거를 보고 실거래 탭으로 되돌아와 비교합니다.
 - 전세 안전진단: 단지·면적별 최근 6개월 중위 매매가에 보증금·선순위 근저당을 대조해 전세가율, 최우선변제금,
   HUG 가입 가능성, 시세 -10/-20/-30% 회수 시나리오를 판정
 - 입주 현금 계산: 매매가·연소득·LTV·DSR·금리·상환방식으로 취득세·중개보수·대출 한도와 필요 자기자본을 계산하고
@@ -436,24 +491,25 @@ pnpm preview        # http://127.0.0.1:4173
 GitHub Pages는 `main` 브랜치의 `/docs` 폴더를 소스로 지정하면 됩니다(Settings → Pages → Build and deployment →
 Deploy from a branch → `main` / `/docs`).
 
-## 11. 테스트와 검증 결과 (2026-11-21)
+## 11. 테스트와 검증 결과 (2026-11-29)
 
 | 구분 | 명령 | 결과 |
 | --- | --- | --- |
-| 공용 라이브러리 (이벤트·리스크·레이더·전세안전·현금계획·하락률·정규화·OpenAPI) | `pnpm --filter @prop/shared test` | 133 passed |
-| API (라우트 + PGlite 통합) | `pnpm --filter @prop/api test` | 39 passed |
-| 수집 워커 (HTTP·rate-limit·매매/전월세 파이프라인·PGlite) | `pnpm --filter @prop/collector test` | 33 passed |
-| 웹 데이터·리스크·레이더·도구·인스펙터 | `pnpm --filter @prop/web test` | 34 passed |
-| 합계(단위·통합) | `pnpm test` | 239 passed |
+| 공용 라이브러리 (이벤트·리스크·레이더·호가 감지·전세안전·현금계획·하락률·정규화·OpenAPI) | `pnpm --filter @prop/shared test` | 158 passed |
+| API (라우트 + PGlite 통합) | `pnpm --filter @prop/api test` | 43 passed |
+| 수집 워커 (HTTP·rate-limit·매매/전월세 파이프라인·호가 어댑터·PGlite) | `pnpm --filter @prop/collector test` | 55 passed |
+| 웹 데이터·리스크·레이더·호가·도구·인스펙터 | `pnpm --filter @prop/web test` | 38 passed |
+| 합계(단위·통합) | `pnpm test` | 294 passed |
 | 타입 검사 | `pnpm typecheck` | 4개 패키지 통과 |
-| E2E (프로덕션 빌드) | `pnpm test:e2e` | 16 passed |
-| 정적 빌드 | `pnpm build` | 성공 (JS 475KB / gzip 147KB, CSS 31.7KB / gzip 6.3KB) |
-| 수집 워커 1회 실행 | `pnpm --filter @prop/collector once -- --rent` | 매매 36태스크 중 35성공(609건), 전월세 35/36(491건, 전세 395·월세 96), ECOS 6건, DLQ 2건 |
+| E2E (프로덕션 빌드) | `pnpm test:e2e` | 17 passed |
+| 정적 빌드 | `pnpm build` | 성공 (JS 517KB / gzip 160KB, CSS 38.6KB / gzip 7.6KB) |
+| 수집 워커 1회 실행 | `pnpm --filter @prop/collector once -- --live-listings` | 매매 35/36(609건), ECOS 6건, 실시간 호가 10건(신규 10·인하 0·차단 0, 중개 6·직거래 4), DLQ 1건 |
 
 E2E 시나리오: 개요 렌더링 / 지역 필터 / 실거래 필터·CSV / 단지 비교(3개 제한) / 금리 시뮬레이터 /
 파이프라인 출처·실행·DLQ 재시도 / 이벤트 퍼널·스트림·스키마 / 새로고침 후 이벤트 유지 / 모바일 레이아웃 /
 매물 클릭·관심 등록 → 인스펙터 반영 / 구별 리스크 차트·상세 신호 / 급매 레이더 350세대 토글·알림 규칙 미리보기 /
-API 문서 Mock 실행·스키마 탭 / 전세 안전진단 판정·HUG 한도 / 입주 현금 계산·생애최초 감면 / 하락률 랭킹 필터·상세.
+실시간 호가 탭 인하 필터·관측 이력·채널 필터 / API 문서 Mock 실행·스키마 탭 / 전세 안전진단 판정·HUG 한도 /
+입주 현금 계산·생애최초 감면 / 하락률 랭킹 필터·상세.
 
 DDL과 업서트 SQL은 PostgreSQL 16 호환 WASM 엔진(PGlite)에서 실제 실행해 검증했습니다. BRIN/GIN 인덱스 생성,
 월 파티션, 멱등 업서트, `refresh_event_funnel_day`, 머티리얼라이즈드 뷰까지 이 테스트에서 확인합니다.
@@ -467,13 +523,16 @@ DDL과 업서트 SQL은 PostgreSQL 16 호환 WASM 엔진(PGlite)에서 실제 �
 - 지역×월 배치 실행의 성공/부분 성공/실패 상태 전이와 DLQ 적재·재처리
 - PostgreSQL DDL·인덱스·파티션·집계 뷰·퍼널 함수 (PGlite, PostgreSQL 16)
 - 레이더 기준 시세·할인율·점수 계산, 350세대 필터, 구·평형·할인율·점수 조건, 알림 규칙 저장과 payload 미리보기
+- 실시간 호가 어댑터의 URL·파서·차단 판정(429·CAPTCHA·403), 지터·rate-limit, 같은 매물 재관측 시 인하·인상·삭제 판정
+- 호가 점수(시세 할인 40·직전 인하 30·신선도 15·급매 10·직거래 5)와 기준 시세 표본 3건 미만 처리, 필터·페이지
+- `live_listings`·`listing_price_history` DDL과 멱등 업서트(같은 관측 시각 중복 버리기)·삭제 상태 전환(PGlite)
 - 전세 안전진단의 전세가율·최우선변제 권역별 한도·HUG 보증한도/가입 조건·시세 하락 회수 시나리오
 - 입주 현금의 취득세 누진세율·지방교육세·농어촌특별세·생애최초 감면·중개보수 상한·DSR/LTV 대출 한도
 - 전고점 하락률의 5㎡ 구간 분리·3개월 이동 중위·표본 부족 제외·대표 면적 선택·구/면적 필터
-- API 21개 경로의 응답과 검증 오류(400/404/207), OpenAPI 문서와 Mock 응답(모든 오퍼레이션)
+- API 경로 전체의 응답과 검증 오류(400/404/207), OpenAPI 문서와 Mock 응답(모든 오퍼레이션)
 - 이벤트 스키마 검증, 중복 제거, 배치 수집, 퍼널 집계
 - 전세가율 면적 구간 매칭, 이상 거래 탐지, 리스크 배점 (shared 테스트 + 샘플 데이터셋 고정)
-- 프로덕션 빌드에 대한 Playwright 16개 시나리오, 모바일 390px 레이아웃
+- 프로덕션 빌드에 대한 Playwright 17개 시나리오, 모바일 390px 레이아웃
 
 **미연결·확인 필요**
 
@@ -488,6 +547,13 @@ DDL과 업서트 SQL은 PostgreSQL 16 호환 WASM 엔진(PGlite)에서 실제 �
   세대수는 공개 목록의 값을 옮겨 적었으며, 실서비스에서는 K-apt/공동주택 기본정보 API로 매일 갱신하는 자리입니다.
 - 알림은 **미리보기까지만** 구현했습니다. SENS 발신 프로필·템플릿 승인과 웹훅 수신 URL·서명 시크릿이 없어 실제
   발송 경로는 호출하지 않았습니다. 발송 워커·재시도·발송 로그는 다음 단계입니다.
+- 실시간 호가의 **실서비스 대상 매핑**은 아직 없습니다. 네이버 단지번호와 당근 동네 id는 사이트에서만 쓰는 값이라
+  `NAVER_COMPLEX_TARGETS`·`DAANGN_REGION_TARGETS`로 단지 마스터와 짝을 지어 넣어야 하고, 저장소에는 표본 매핑만 있습니다.
+- 호가 수집은 두 사이트의 **비공식 조회 경로**입니다. 응답 스키마가 예고 없이 바뀔 수 있어 fixture와 파서를 함께
+  갱신해야 하고, 서비스 약관상 재배포·상업적 이용은 별도 허락이 필요합니다. 저장소는 개인 조회 범위의 관측만 가정하며
+  차단을 우회하지 않습니다(429·403·CAPTCHA 시 수집 중단 후 다음 주기).
+- 호가 표본의 가격·중개사·설명은 화면과 파서 검증용 대표 값입니다. 실제 매물이 아니며, 라이브 수집을 켜면
+  `--live-listings` 실행 결과로 대체됩니다.
 - 이 브라우저의 행동 이벤트는 IndexedDB에만 저장됩니다. 수집 API에 연결하려면 `VITE_API_BASE`를 설정합니다.
 - 전월세도 픽스처 응답으로 경로만 검증했습니다. 실제 전월세 API 호출은 매매와 같은 `MOLIT_SERVICE_KEY`로 가능하지만
   이 저장소에서는 라이브 호출을 하지 않았습니다.
@@ -503,7 +569,7 @@ DDL과 업서트 SQL은 PostgreSQL 16 호환 WASM 엔진(PGlite)에서 실제 �
 1. <https://github.com/Shye-Seo/prop-data-hub/new/main/.github/workflows> 를 연다.
 2. 파일 이름에 `ci.yml`을 입력한다.
 3. 저장소 루트의 `ci.github-workflow.yml` 내용을 그대로 붙여넣고 커밋한다.
-4. Actions 탭에서 첫 실행(설치 → 타입 검사 → 테스트 239건 → 빌드 → Playwright 16건)이 도는 것을 확인한다.
+4. Actions 탭에서 첫 실행(설치 → 타입 검사 → 테스트 294건 → 빌드 → Playwright 17건)이 도는 것을 확인한다.
 
 워크플로는 `pnpm test:e2e`가 `docs/`를 서빙해 검증하므로, 빌드 산출물이 저장소에 커밋돼 있어야 합니다.
 
@@ -519,6 +585,9 @@ DDL과 업서트 SQL은 PostgreSQL 16 호환 WASM 엔진(PGlite)에서 실제 �
   정의 없는 수집이 생기지 않습니다.
 - **데모가 실제로 동작해야 한다.** 외부 CDN 없이 정적 파일만으로 차트·필터·이벤트 수집·퍼널·API 문서가 돌아가고,
   같은 산출물을 Playwright가 검증합니다.
+- **늦은 데이터와 지금의 데이터를 구분한다.** 실거래는 계약 후 1~2개월 늦게 공개되고 호가는 희망 가격입니다.
+  둘을 한 숫자로 섮지 않고 같은 기준 시세 위에 나란히 두되, 화면·API·README에 각각의 성격과 한계를 적었습니다.
+  호가 수집이 막히면 값을 지어내지 않고 마지막 관측값을 유지합니다.
 - **'싸다'를 정의부터 고정한다.** 급매는 주관이 아니라 같은 단지·면적 구간 중위가 대비 할인율로 정의하고,
   표본 3건 미만은 판단하지 않습니다. 점수도 할인율만 보지 않고 갭 부담·유동성·단지 규모를 함께 봅니다.
   알림 문구·API 응답·화면·테스트가 같은 함수를 쓰므로 "화면에서는 -8%, 알림에서는 -9%"가 생기지 않습니다.
@@ -541,5 +610,7 @@ TypeScript·PostgreSQL·AWS 기준의 모노레포 구조로 다시 정리한 �
 - 국토교통부 아파트 전월세 실거래가 (공공데이터포털, 이용허락범위 제한 없음)
 - 한국은행 ECOS Open API (한국은행 공공데이터 이용약관)
 - 단지 기본 정보: 국토교통부 공동주택 기본 정보제공 서비스 공개 정보 참고
+- 실시간 호가: 네이버 부동산·당근 부동산의 공개 화면이 쓰는 조회 경로를 개인 조회 범위에서 관측한 값.
+  호가는 중개사·소유주의 희망 가격이며 실거래가가 아닙니다. 각 서비스 약관상 재배포·상업적 이용은 별도 허락이 필요합니다.
 
 코드는 포트폴리오 목적의 저장소입니다. 샘플 데이터는 실제 거래 내역이 아닙니다.

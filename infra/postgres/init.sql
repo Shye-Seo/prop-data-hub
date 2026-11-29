@@ -42,7 +42,15 @@ VALUES
    '월간 지표는 해당 월 말일을 기준일로 둔다.', true),
   ('ecos_cpi', '소비자물가지수', '한국은행 ECOS Open API',
    'https://ecos.bok.or.kr/api/StatisticSearch', '한국은행 공공데이터 이용약관', '월간',
-   '월간 지표는 해당 월 말일을 기준일로 둔다.', true)
+   '월간 지표는 해당 월 말일을 기준일로 둔다.', true),
+  ('naver_land', '실시간 호가 — 단지 중개 매물', '네이버 부동산(비공식 조회 경로)',
+   'https://new.land.naver.com/api/articles/complex/{complexNo}',
+   '서비스 이용약관상 개인 조회 범위 — 재배포·상업적 이용은 별도 허락 필요', '실시간(권장 10분, 단지 단위)',
+   '호가는 관측 시점의 희망 가격이며 실거래가가 아니다. 429·CAPTCHA 응답 시 수집을 멈춘다.', false),
+  ('daangn_realestate', '실시간 호가 — 동네 직거래 매물', '당근 부동산(비공식 조회 경로)',
+   'https://realty.daangn.com/graphql',
+   '서비스 이용약관상 개인 조회 범위 — 재배포·상업적 이용은 별도 허락 필요', '실시간(권장 10분, 동네 단위)',
+   '직거래·중개 매물이 섞여 있고 소유주 매물은 확인일이 없다. 삭제 매물은 status=removed로 남긴다.', false)
 ON CONFLICT (source_id) DO UPDATE
   SET name = EXCLUDED.name,
       provider = EXCLUDED.provider,
@@ -50,6 +58,7 @@ ON CONFLICT (source_id) DO UPDATE
       license = EXCLUDED.license,
       update_cycle = EXCLUDED.update_cycle,
       as_of_policy = EXCLUDED.as_of_policy,
+      requires_key = EXCLUDED.requires_key,
       updated_at = now();
 
 CREATE TABLE IF NOT EXISTS regions (
@@ -262,6 +271,80 @@ CREATE TABLE IF NOT EXISTS alert_rules (
   updated_at         timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS alert_rules_created_idx ON alert_rules (created_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- 4.6 실시간 호가 매물과 가격 이력
+-- ---------------------------------------------------------------------------
+-- 실거래(apt_transactions)는 계약 후 신고까지 1~2개월 걸리지만, 호가는 지금 시점의 의향 가격이다.
+-- 같은 매물을 반복 관측해 '직전 대비 인하'를 잡는 것이 이 테이블의 목적이므로
+-- (1) 매물은 listing_id로 멱등 업서트하고 (2) 가격은 바뀔 때만 listing_price_history에 쌓는다.
+CREATE TABLE IF NOT EXISTS live_listings (
+  listing_id       text PRIMARY KEY,
+  source_id        text NOT NULL REFERENCES ingestion_sources (source_id),
+  external_id      text NOT NULL,
+  complex_id       text REFERENCES apartment_complexes (complex_id) ON UPDATE CASCADE,
+  complex_name     text NOT NULL,
+  lawd_cd          char(5) NOT NULL,
+  legal_dong_code  char(10) REFERENCES regions (legal_dong_code) ON UPDATE CASCADE,
+  dong             text NOT NULL,
+  trade_type       text NOT NULL DEFAULT 'sale' CHECK (trade_type IN ('sale', 'jeonse', 'monthly')),
+  property_type    text NOT NULL DEFAULT 'apartment'
+                   CHECK (property_type IN ('apartment', 'officetel', 'villa', 'house')),
+  area_m2          numeric(7, 2) NOT NULL CHECK (area_m2 > 0),
+  floor            smallint,
+  total_floor      smallint,
+  price_krw        bigint CHECK (price_krw IS NULL OR price_krw > 0),
+  deposit_krw      bigint CHECK (deposit_krw IS NULL OR deposit_krw > 0),
+  monthly_rent_krw integer CHECK (monthly_rent_krw IS NULL OR monthly_rent_krw >= 0),
+  price_per_pyeong bigint NOT NULL DEFAULT 0,
+  listed_at        date NOT NULL,
+  confirmed_at     date,
+  agent_name       text,
+  agent_type       text NOT NULL DEFAULT 'unknown' CHECK (agent_type IN ('realtor', 'owner', 'unknown')),
+  urgent           boolean NOT NULL DEFAULT false,
+  description      text,
+  status           text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'removed')),
+  first_seen_at    timestamptz NOT NULL,
+  last_seen_at     timestamptz NOT NULL,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  search_doc       tsvector GENERATED ALWAYS AS (to_tsvector('simple', complex_name)) STORED,
+  CONSTRAINT live_listings_source_external_unique UNIQUE (source_id, external_id),
+  CONSTRAINT live_listings_price_present CHECK (price_krw IS NOT NULL OR deposit_krw IS NOT NULL),
+  CONSTRAINT live_listings_trade_type_price CHECK (
+    (trade_type = 'sale' AND price_krw IS NOT NULL) OR (trade_type <> 'sale' AND deposit_krw IS NOT NULL)
+  )
+);
+-- 화면 조회 패턴: 구·상태·최근 관측 순.
+CREATE INDEX IF NOT EXISTS live_listings_lawd_status_seen_idx
+  ON live_listings (lawd_cd, status, last_seen_at DESC);
+CREATE INDEX IF NOT EXISTS live_listings_complex_status_idx
+  ON live_listings (complex_id, status);
+CREATE INDEX IF NOT EXISTS live_listings_search_gin
+  ON live_listings USING gin (search_doc);
+
+CREATE TABLE IF NOT EXISTS listing_price_history (
+  id                 bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  listing_id         text NOT NULL REFERENCES live_listings (listing_id) ON DELETE CASCADE,
+  observed_at        timestamptz NOT NULL,
+  price_krw          bigint CHECK (price_krw IS NULL OR price_krw > 0),
+  deposit_krw        bigint CHECK (deposit_krw IS NULL OR deposit_krw > 0),
+  monthly_rent_krw   integer CHECK (monthly_rent_krw IS NULL OR monthly_rent_krw >= 0),
+  previous_price_krw bigint,
+  change_krw         bigint,
+  change_pct         numeric(5, 1),
+  note               text,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT listing_price_history_unique UNIQUE (listing_id, observed_at)
+);
+CREATE INDEX IF NOT EXISTS listing_price_history_listing_idx
+  ON listing_price_history (listing_id, observed_at DESC);
+CREATE INDEX IF NOT EXISTS listing_price_history_observed_brin
+  ON listing_price_history USING brin (observed_at) WITH (pages_per_range = 32);
+-- 인하 매물만 빠르게 찾는다(화면 '호가 인하' 필터).
+CREATE INDEX IF NOT EXISTS listing_price_history_cuts_idx
+  ON listing_price_history (observed_at DESC, change_pct)
+  WHERE change_pct < 0;
 
 -- ---------------------------------------------------------------------------
 -- 4. 사용자 행동 이벤트 (월 단위 RANGE 파티션)
@@ -498,6 +581,11 @@ CREATE TRIGGER alert_rules_set_updated_at
   BEFORE UPDATE ON alert_rules
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS live_listings_set_updated_at ON live_listings;
+CREATE TRIGGER live_listings_set_updated_at
+  BEFORE UPDATE ON live_listings
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
 COMMIT;
 
 -- ---------------------------------------------------------------------------
@@ -518,3 +606,9 @@ COMMIT;
 --
 -- user_behavior_events는 (event_id, occurred_date) 기준으로 중복을 버린다.
 --   ON CONFLICT (event_id, occurred_date) DO NOTHING;
+--
+-- live_listings는 listing_id 기준으로 갱신하고, 가격 이력은 같은 관측 시각이면 버린다.
+--   INSERT INTO listing_price_history (...) VALUES (...)
+--   ON CONFLICT (listing_id, observed_at) DO NOTHING;
+-- 사라진 매물은 행을 지우지 않고 상태만 바꾼다.
+--   UPDATE live_listings SET status = 'removed' WHERE listing_id = ANY($1::text[]);

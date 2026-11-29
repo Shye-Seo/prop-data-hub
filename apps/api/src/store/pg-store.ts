@@ -1,4 +1,5 @@
 import {
+  LIVE_PRICE_HISTORY_LIMIT,
   aggregateMonthly,
   buildRadarDealSet,
   recentMonths,
@@ -10,6 +11,10 @@ import {
   type AptTransaction,
   type BehaviorEventRecord,
   type DeadLetterEntry,
+  type LiveListing,
+  type LiveListingSet,
+  type ListingPricePoint,
+  type ListingSourceId,
   type MacroIndicator,
   type MonthlyPricePoint,
   type AreaBandKey,
@@ -25,6 +30,7 @@ import type {
   EventInsertResult,
   EventStats,
   JeonseRatioRow,
+  LiveListingScope,
   RentFilter,
   RadarScope,
   RentPage,
@@ -668,6 +674,178 @@ export class PgStore implements Store {
       referenceMonths: scope.referenceMonths,
       lookbackMonths: scope.lookbackMonths,
     });
+  }
+
+  /**
+   * 실시간 호가 표본. 매물·관측 이력은 live_listings / listing_price_history에서 읽고,
+   * 기준 시세는 같은 단지·면적 구간 최근 6개월 중위가로 SQL에서 만든다(shared의 메모리 계산과 같은 정의).
+   */
+  async liveListingSet(scope: LiveListingScope): Promise<LiveListingSet> {
+    const lawdCds = scope.lawdCds && scope.lawdCds.length > 0 ? scope.lawdCds : null;
+    const scopeParams = lawdCds ? [lawdCds] : [];
+    const scopeSql = lawdCds ? 'AND lawd_cd = ANY($1::text[])' : '';
+    const referenceMonths = scope.referenceMonths ?? 6;
+    const minSamples = scope.minReferenceSamples ?? 3;
+    const historyLimit = scope.historyLimit ?? LIVE_PRICE_HISTORY_LIMIT;
+    const now = scope.now ?? new Date().toISOString();
+
+    const { rows: latestRows } = await this.db.query<{ latest: string | null }>(
+      `SELECT max(deal_month) AS latest FROM apt_transactions WHERE canceled = false ${scopeSql}`,
+      scopeParams,
+    );
+    const latest = latestRows[0]?.latest ?? '';
+    const startMonth = latest ? shiftMonth(latest, -(referenceMonths - 1)) : '';
+
+    let references: LiveListingSet['references'] = [];
+    if (latest) {
+      const referenceParams: unknown[] = [startMonth, latest];
+      if (lawdCds) referenceParams.push(lawdCds);
+      const lawdSql = lawdCds ? `AND lawd_cd = ANY($${referenceParams.length}::text[])` : '';
+      const { rows } = await this.db.query<{
+        complex_id: string;
+        area_band: AreaBandKey;
+        samples: string;
+        median_price: string;
+        median_ppp: string;
+      }>(
+        `SELECT complex_id,
+                CASE WHEN area_m2 <= 60 THEN 'under60'
+                     WHEN area_m2 <= 85 THEN '60to85'
+                     WHEN area_m2 <= 115 THEN '85to115'
+                     ELSE 'over115' END AS area_band,
+                count(*)::text AS samples,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY price_krw)::bigint::text AS median_price,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY price_per_pyeong)::bigint::text AS median_ppp
+           FROM apt_transactions
+          WHERE canceled = false AND complex_id IS NOT NULL
+            AND deal_month BETWEEN $1 AND $2 ${lawdSql}
+          GROUP BY complex_id, area_band
+         HAVING count(*) >= ${Number(minSamples)}`,
+        referenceParams,
+      );
+      references = rows.map((row) => ({
+        complexId: row.complex_id,
+        areaBand: row.area_band,
+        medianPriceKrw: Number(row.median_price),
+        medianPricePerPyeong: Number(row.median_ppp),
+        samples: Number(row.samples),
+        asOfMonth: latest,
+      }));
+    }
+
+    const listingParams: unknown[] = lawdCds ? [lawdCds] : [];
+    const { rows: listingRows } = await this.db.query<{
+      listing_id: string;
+      source_id: string;
+      external_id: string;
+      complex_id: string | null;
+      complex_name: string;
+      lawd_cd: string;
+      legal_dong_code: string | null;
+      dong: string | null;
+      region_dong: string | null;
+      trade_type: string;
+      property_type: string;
+      area_m2: string;
+      floor: number | null;
+      total_floor: number | null;
+      price_krw: string | null;
+      deposit_krw: string | null;
+      monthly_rent_krw: string | null;
+      price_per_pyeong: string;
+      listed_at: string | Date;
+      confirmed_at: string | Date | null;
+      agent_name: string | null;
+      agent_type: string;
+      urgent: boolean;
+      description: string | null;
+      status: string;
+      first_seen_at: string | Date;
+      last_seen_at: string | Date;
+    }>(
+      `SELECT l.*, r.dong AS region_dong
+         FROM live_listings l
+         LEFT JOIN regions r ON r.legal_dong_code = l.legal_dong_code
+        WHERE l.status = 'active' ${lawdCds ? 'AND l.lawd_cd = ANY($1::text[])' : ''}
+        ORDER BY l.last_seen_at DESC, l.listing_id`,
+      listingParams,
+    );
+
+    const historyByListing = new Map<string, ListingPricePoint[]>();
+    if (listingRows.length > 0) {
+      const ids = listingRows.map((row) => row.listing_id);
+      const { rows: historyRows } = await this.db.query<{
+        listing_id: string;
+        observed_at: string | Date;
+        price_krw: string | number | null;
+        deposit_krw: string | number | null;
+        monthly_rent_krw: string | number | null;
+        change_krw: string | number | null;
+        change_pct: string | number | null;
+        note: string | null;
+      }>(
+        `SELECT listing_id, observed_at, price_krw, deposit_krw, monthly_rent_krw, change_krw, change_pct, note
+           FROM (
+             SELECT h.*, row_number() OVER (PARTITION BY listing_id ORDER BY observed_at DESC) AS rn
+               FROM listing_price_history h
+              WHERE listing_id = ANY($1::text[])
+           ) s
+          WHERE rn <= ${Number(historyLimit)}
+          ORDER BY listing_id, observed_at`,
+        [ids],
+      );
+      for (const row of historyRows) {
+        const list = historyByListing.get(row.listing_id) ?? [];
+        list.push({
+          observedAt: toIsoTimestamp(row.observed_at),
+          priceKrw: row.price_krw === null ? null : Number(row.price_krw),
+          depositKrw: row.deposit_krw === null ? null : Number(row.deposit_krw),
+          monthlyRentKrw: row.monthly_rent_krw === null ? null : Number(row.monthly_rent_krw),
+          changeKrw: row.change_krw === null ? null : Number(row.change_krw),
+          changePct: row.change_pct === null ? null : Number(row.change_pct),
+          note: row.note,
+        });
+        historyByListing.set(row.listing_id, list);
+      }
+    }
+
+    const listings: LiveListing[] = listingRows.map((row) => ({
+      listingId: row.listing_id,
+      sourceId: row.source_id as ListingSourceId,
+      externalId: row.external_id,
+      complexId: row.complex_id,
+      complexName: row.complex_name,
+      lawdCd: row.lawd_cd,
+      legalDongCode: row.legal_dong_code,
+      dong: row.region_dong ?? row.dong ?? '',
+      tradeType: row.trade_type === 'jeonse' ? 'jeonse' : row.trade_type === 'monthly' ? 'monthly' : 'sale',
+      propertyType:
+        row.property_type === 'officetel' || row.property_type === 'villa' || row.property_type === 'house'
+          ? row.property_type
+          : 'apartment',
+      areaM2: Number(row.area_m2),
+      floor: row.floor === null ? null : Number(row.floor),
+      totalFloor: row.total_floor === null ? null : Number(row.total_floor),
+      priceKrw: row.price_krw === null ? null : Number(row.price_krw),
+      depositKrw: row.deposit_krw === null ? null : Number(row.deposit_krw),
+      monthlyRentKrw: row.monthly_rent_krw === null ? null : Number(row.monthly_rent_krw),
+      pricePerPyeong: Number(row.price_per_pyeong),
+      listedAt: toIsoDate(row.listed_at),
+      confirmedAt: row.confirmed_at ? toIsoDate(row.confirmed_at) : null,
+      agentName: row.agent_name,
+      agentType: row.agent_type === 'realtor' || row.agent_type === 'owner' ? row.agent_type : 'unknown',
+      urgent: row.urgent,
+      description: row.description,
+      status: row.status === 'removed' ? 'removed' : 'active',
+      firstSeenAt: toIsoTimestamp(row.first_seen_at),
+      lastSeenAt: toIsoTimestamp(row.last_seen_at),
+      priceHistory: historyByListing.get(row.listing_id) ?? [],
+    }));
+
+    const bySource: Record<ListingSourceId, number> = { naver_land: 0, daangn_realestate: 0 };
+    for (const row of listings) bySource[row.sourceId] += 1;
+
+    return { listings, references, asOfMonth: latest, generatedAt: now, bySource };
   }
 
   async createAlertRule(rule: AlertRule, lastMatchedCount: number): Promise<AlertRule> {

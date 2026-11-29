@@ -18,7 +18,7 @@ function event(partial: Partial<BehaviorEventInput> & Pick<BehaviorEventInput, '
 }
 
 describe('behaviorEventSchema', () => {
-  it('정의된 14종 이벤트를 모두 허용한다', () => {
+  it('정의된 모든 이벤트를 허용한다', () => {
     const samples: BehaviorEventInput[] = [
       event({ name: 'page_view', props: { route: '/overview', isInitialLoad: true } }),
       event({
@@ -116,6 +116,32 @@ describe('behaviorEventSchema', () => {
         props: { complexId: 'MOLIT-26290-001', aptName: '문현베스티움', action: 'add', savedCount: 1 },
       }),
       event({ name: 'api_doc_mock_run', props: { endpoint: '/api/v1/rents', method: 'get', status: 200 } }),
+      event({
+        name: 'live_listing_filter_change',
+        props: {
+          lawdCds: ['26290'],
+          areaBand: '60to85',
+          tradeType: 'sale',
+          sourceIds: ['naver_land', 'daangn_realestate'],
+          minDiscountPct: 5,
+          minCutPct: 3,
+          maxDaysListed: 14,
+          resultCount: 4,
+        },
+      }),
+      event({
+        name: 'live_listing_click',
+        props: {
+          listingId: 'naver_land:NV-MOLIT-26290-001-1',
+          sourceId: 'naver_land',
+          complexId: 'MOLIT-26290-001',
+          priceKrw: 447_000_000,
+          areaM2: 59.94,
+          discountPct: -6.8,
+          cutPct: -4.1,
+          liveScore: 70,
+        },
+      }),
       event({ name: 'funnel_step_complete', props: { step: 'report_export', route: '/overview' } }),
     ];
     expect(new Set(samples.map((row) => row.name))).toEqual(new Set(EVENT_NAMES));

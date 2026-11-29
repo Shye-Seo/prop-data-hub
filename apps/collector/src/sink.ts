@@ -3,6 +3,9 @@ import type {
   AptRentTransaction,
   AptTransaction,
   DeadLetterEntry,
+  LiveListing,
+  ListingPriceObservation,
+  ListingSnapshot,
   MacroIndicator,
   PipelineRun,
   PipelineRunTask,
@@ -20,6 +23,17 @@ export interface IngestionSink {
   upsertTransactions(rows: AptTransaction[]): Promise<UpsertResult>;
   upsertRentTransactions(rows: AptRentTransaction[]): Promise<UpsertResult>;
   upsertMacro(rows: MacroIndicator[]): Promise<UpsertResult>;
+  /**
+   * 호가 매물 업서트 + 가격 관측 기록 + 사라진 매물 표시.
+   * 관측 기록은 collector가 diff로 계산해 넘긴다(값이 같을 때 이력을 쌓지 않는다).
+   */
+  upsertLiveListings(
+    rows: LiveListing[],
+    observations: ListingPriceObservation[],
+    removedIds?: string[],
+  ): Promise<UpsertResult>;
+  /** 직전 수집 상태(인하 판정용). 삭제된 매물은 빼고 돌려준다. */
+  listLiveListings(sourceId?: string): Promise<ListingSnapshot[]>;
   startRun(run: PipelineRun): Promise<void>;
   finishRun(run: PipelineRun): Promise<void>;
   saveTask(task: PipelineRunTask): Promise<void>;
@@ -187,6 +201,8 @@ export class MemorySink implements IngestionSink {
   readonly runs = new Map<string, PipelineRun>();
   readonly tasks: PipelineRunTask[] = [];
   readonly deadLetters = new Map<string, DeadLetterEntry>();
+  readonly liveListings = new Map<string, LiveListing>();
+  readonly listingObservations = new Map<string, ListingPriceObservation>();
 
   async saveRegions(regions: Region[]): Promise<number> {
     for (const region of regions) this.regions.set(region.legalDongCode, region);
@@ -230,6 +246,47 @@ export class MemorySink implements IngestionSink {
       this.macro.set(key, row);
     }
     return { inserted, updated };
+  }
+
+  async upsertLiveListings(
+    rows: LiveListing[],
+    observations: ListingPriceObservation[],
+    removedIds: string[] = [],
+  ): Promise<UpsertResult> {
+    let inserted = 0;
+    let updated = 0;
+    for (const row of rows) {
+      const previous = this.liveListings.get(row.listingId);
+      if (previous) updated += 1;
+      else inserted += 1;
+      // 이력은 DB와 같은 규칙으로 합친다(같은 관측 시각은 한 번만).
+      const history = [...(previous?.priceHistory ?? []), ...row.priceHistory]
+        .filter((point, index, list) => list.findIndex((other) => other.observedAt === point.observedAt) === index)
+        .sort((a, b) => a.observedAt.localeCompare(b.observedAt))
+        .slice(-24);
+      this.liveListings.set(row.listingId, { ...row, priceHistory: history });
+    }
+    for (const observation of observations) {
+      const key = `${observation.listingId}:${observation.observedAt}`;
+      if (!this.listingObservations.has(key)) this.listingObservations.set(key, observation);
+    }
+    for (const id of removedIds) {
+      const existing = this.liveListings.get(id);
+      if (existing) this.liveListings.set(id, { ...existing, status: 'removed' });
+    }
+    return { inserted, updated };
+  }
+
+  async listLiveListings(sourceId?: string): Promise<ListingSnapshot[]> {
+    return [...this.liveListings.values()]
+      .filter((row) => row.status === 'active')
+      .filter((row) => (sourceId ? row.sourceId === sourceId : true))
+      .map((row) => ({
+        listingId: row.listingId,
+        priceKrw: row.priceKrw,
+        depositKrw: row.depositKrw,
+        lastSeenAt: row.lastSeenAt,
+      }));
   }
 
   async startRun(run: PipelineRun): Promise<void> {

@@ -10,10 +10,11 @@ export const openApiDocument = {
   openapi: '3.0.3',
   info: {
     title: 'prop-data-hub API',
-    version: '1.2.0',
+    version: '1.3.0',
     description:
       '부동산 실거래가·전월세·거시지표 수집 결과와 사용자 행동 이벤트를 조회·수집하는 API. ' +
-      '부산 주요 구의 350세대 이상 단지 매매 급매·저평가 레이더(/radar)와 맞춤 알림 규칙을 포함한다. ' +
+      '부산 주요 구의 350세대 이상 단지 매매 급매·저평가 레이더(/radar/live-listings 포함)와 맞춤 알림 규칙을 포함한다. ' +
+      '실시간 호가는 네이버 부동산·당근 부동산의 공개 조회 경로를 주기적으로 관측한 값이며 실거래가가 아니다. ' +
       '모든 금액은 원(KRW), 면적은 ㎡, 평당가는 원/평 기준이다. ' +
       '데모(GitHub Pages)에서는 서버 없이 같은 명세의 예시 응답을 실행해 본다.',
   },
@@ -240,7 +241,7 @@ export const openApiDocument = {
       get: {
         tags: ['pipeline'],
         summary: '실행 상세(배치 태스크 포함)',
-        parameters: [{ name: 'runId', in: 'path', required: true, schema: { type: 'string' }, example: 'run_20261118_0200_molit' }],
+        parameters: [{ name: 'runId', in: 'path', required: true, schema: { type: 'string' }, example: 'run_20261201_0200_molit' }],
         responses: { '200': { description: '실행 상세' }, '404': { description: '실행 없음' } },
       },
     },
@@ -358,6 +359,56 @@ export const openApiDocument = {
                     universe: { type: 'object' },
                     scoreWeights: { type: 'object' },
                     definition: { type: 'string' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+        },
+      },
+    },
+    '/api/v1/radar/live-listings': {
+      get: {
+        tags: ['radar'],
+        summary: '실시간 호가 급매(시세 대비 할인·직전 호가 인하)',
+        description:
+          '지금 걸려 있는 호가를 같은 단지·면적 구간 최근 6개월 중위 매매가와 비교해 할인율을 내고, ' +
+          '같은 매물의 직전 관측 호가와 비교해 인하율을 낸다. 점수는 시세 할인 40 + 직전 인하 30 + 신선도 15 + 급매 키워드 10 + 직거래 5 = 100점이다. ' +
+          '호가는 희망 가격이라 실거래가가 아니며, 기준 시세 표본이 3건 미만인 단지는 할인율을 계산하지 않는다.',
+        parameters: [
+          { name: 'lawdCds', in: 'query', schema: { type: 'string', example: '26230,26290' }, description: '쉼표 구분 시군구 5자리 코드' },
+          { name: 'areaBand', in: 'query', schema: { type: 'string', enum: ['under60', '60to85', '85to115', 'over115', 'all'], default: 'all' } },
+          { name: 'tradeType', in: 'query', schema: { type: 'string', enum: ['sale', 'jeonse', 'monthly', 'all'], default: 'sale' } },
+          { name: 'sourceIds', in: 'query', schema: { type: 'string', example: 'naver_land,daangn_realestate' }, description: '쉼표 구분 수집 채널' },
+          { name: 'minDiscountPct', in: 'query', schema: { type: 'number', minimum: 0, maximum: 50, default: 0 }, description: '시세 대비 최소 할인(%p). 5면 -5% 이하' },
+          { name: 'minCutPct', in: 'query', schema: { type: 'number', minimum: 0, maximum: 50, default: 0 }, description: '직전 호가 대비 최소 인하(%p). 3이면 -3% 이하' },
+          { name: 'maxDaysListed', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 365, default: 0 }, description: '등록 후 N일 이내(0이면 조건 없음)' },
+          { name: 'cutWithinDays', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 365, default: 0 }, description: '인하가 N일 이내 관측된 매물만' },
+          { name: 'minScore', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 100, default: 0 } },
+          { name: 'onlyUrgent', in: 'query', schema: { type: 'boolean', default: false }, description: '급매 키워드가 있는 매물만' },
+          { name: 'referenceMonths', in: 'query', schema: { type: 'integer', minimum: 3, maximum: 12, default: 6 } },
+          { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 200, default: 50 } },
+          { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+        ],
+        responses: {
+          '200': {
+            description: '실시간 호가 급매 목록',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    items: { type: 'array', items: { $ref: '#/components/schemas/LiveListing' } },
+                    total: { type: 'integer' },
+                    generatedAt: { type: 'string', format: 'date-time' },
+                    asOfMonth: { type: 'string', example: '2026-09' },
+                    filter: { type: 'object' },
+                    summary: { type: 'object' },
+                    universe: { type: 'object' },
+                    scoreWeights: { type: 'object' },
+                    definition: { type: 'string' },
+                    note: { type: 'string' },
                   },
                 },
               },
@@ -583,6 +634,64 @@ export const openApiDocument = {
           asOfMonth: { type: 'string' },
         },
       },
+      ListingPricePoint: {
+        type: 'object',
+        properties: {
+          observedAt: { type: 'string', format: 'date-time' },
+          priceKrw: { type: 'integer', nullable: true },
+          depositKrw: { type: 'integer', nullable: true },
+          monthlyRentKrw: { type: 'integer', nullable: true },
+          changeKrw: { type: 'integer', nullable: true },
+          changePct: { type: 'number', nullable: true, description: '직전 관측 대비 %. 음수가 인하' },
+          note: { type: 'string', nullable: true },
+        },
+      },
+      LiveListing: {
+        type: 'object',
+        required: ['listingId', 'sourceId', 'complexName', 'areaM2', 'priceKrw', 'liveScore'],
+        properties: {
+          listingId: { type: 'string', example: 'naver_land:2612345678' },
+          sourceId: { type: 'string', enum: ['naver_land', 'daangn_realestate'] },
+          externalId: { type: 'string' },
+          complexId: { type: 'string', nullable: true },
+          complexName: { type: 'string', example: '문현베스티움' },
+          lawdCd: { type: 'string', example: '26290' },
+          legalDongCode: { type: 'string', nullable: true },
+          dong: { type: 'string', example: '문현동' },
+          tradeType: { type: 'string', enum: ['sale', 'jeonse', 'monthly'] },
+          propertyType: { type: 'string', enum: ['apartment', 'officetel', 'villa', 'house'] },
+          areaM2: { type: 'number', example: 84.98 },
+          floor: { type: 'integer', nullable: true },
+          totalFloor: { type: 'integer', nullable: true },
+          priceKrw: { type: 'integer', nullable: true, description: '매매 호가(원)' },
+          depositKrw: { type: 'integer', nullable: true },
+          monthlyRentKrw: { type: 'integer', nullable: true },
+          pricePerPyeong: { type: 'integer' },
+          listedAt: { type: 'string', format: 'date' },
+          confirmedAt: { type: 'string', format: 'date', nullable: true },
+          agentName: { type: 'string', nullable: true },
+          agentType: { type: 'string', enum: ['realtor', 'owner', 'unknown'] },
+          urgent: { type: 'boolean' },
+          status: { type: 'string', enum: ['active', 'removed'] },
+          firstSeenAt: { type: 'string', format: 'date-time' },
+          lastSeenAt: { type: 'string', format: 'date-time' },
+          priceHistory: { type: 'array', items: { $ref: '#/components/schemas/ListingPricePoint' } },
+          areaBand: { type: 'string', enum: ['under60', '60to85', '85to115', 'over115'] },
+          medianPriceKrw: { type: 'integer', nullable: true, description: '같은 단지·면적 구간 최근 6개월 중위 매매가' },
+          medianPricePerPyeong: { type: 'integer', nullable: true },
+          referenceSamples: { type: 'integer' },
+          discountPct: { type: 'number', nullable: true, example: -6.8 },
+          cutPct: { type: 'number', nullable: true, example: -4.1 },
+          cutKrw: { type: 'integer', nullable: true },
+          peakCutPct: { type: 'number', nullable: true },
+          daysListed: { type: 'integer' },
+          daysSinceCut: { type: 'integer', nullable: true },
+          liveScore: { type: 'integer', example: 70 },
+          grade: { type: 'string', enum: ['strong', 'good', 'watch', 'marginal'] },
+          signals: { type: 'array', items: { type: 'object' } },
+          asOf: { type: 'string', format: 'date-time' },
+        },
+      },
       AlertRule: {
         type: 'object',
         required: ['ruleId', 'name', 'lawdCds', 'minHouseholds', 'areaBand', 'maxDiscountPct', 'channels'],
@@ -658,6 +767,8 @@ export const openApiDocument = {
               'complex_compare_add',
               'listing_click',
               'listing_save',
+              'live_listing_filter_change',
+              'live_listing_click',
               'api_doc_mock_run',
               'rate_scenario_adjust',
               'pipeline_source_inspect',

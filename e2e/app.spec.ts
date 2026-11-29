@@ -293,10 +293,54 @@ test('급매 레이더가 350세대 필터·세대수 토글·알림 규칙 미�
   await expect(page.getByTestId('radar-rule-list')).toContainText('부산진구 급매');
 });
 
+test('급매 레이더의 실시간 호가 탭이 시세 대비·직전 인하와 관측 이력을 보여준다', async ({ page }) => {
+  await navigateTo(page, /급매 레이더/);
+  await expect(page.getByRole('heading', { name: '급매 레이더' })).toBeVisible();
+
+  await page.getByTestId('radar-tab-live').click();
+  await expect(page.getByText('호가 조건')).toBeVisible();
+  await expect(page.getByText('실거래가 아닌 희망 가격')).toBeVisible();
+
+  const rows = page.locator('[data-testid="live-table"] tbody tr');
+  await expect.poll(async () => rows.count()).toBeGreaterThan(0);
+  const all = await rows.count();
+  await expect(rows.first()).toContainText('%');
+  await expect(page.getByTestId('live-table')).toContainText('중개 매물');
+  await expect(page.getByTestId('live-table')).toContainText('동네 직거래');
+
+  // 인하 조건을 걸면 결과가 줄고, 남은 행은 모두 -3% 이하 인하다.
+  await page.getByTestId('live-cut-filter').selectOption('3');
+  await expect.poll(async () => rows.count()).toBeGreaterThan(0);
+  const cutRows = await rows.count();
+  expect(cutRows).toBeLessThanOrEqual(all);
+  await waitForEvent(
+    page,
+    'live_listing_filter_change',
+    (event) => Number(event.props.minCutPct) === 3,
+  );
+
+  // 행을 누르면 기준 시세·직전 호가·관측 이력·점수 근거가 열린다.
+  await rows.first().click();
+  await expect(page.getByTestId('live-detail')).toContainText('기준 시세(중위)');
+  await expect(page.getByTestId('live-detail')).toContainText('직전 호가');
+  await expect(page.getByTestId('live-detail')).toContainText('관측');
+  await waitForEvent(page, 'live_listing_click', (event) => Boolean(event.props.listingId));
+
+  // 채널 필터는 한 채널만 남긴다.
+  await page.getByTestId('live-channel-daangn_realestate').click();
+  await expect.poll(async () => rows.count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('live-table')).toContainText('동네 직거래');
+
+  // 실거래 탭으로 돌아오면 기존 레이더 화면이 그대로 있다.
+  await page.getByTestId('radar-tab-closed').click();
+  await expect(page.getByText('레이더 조건')).toBeVisible();
+  await expect(page.getByTestId('radar-table')).toBeVisible();
+});
+
 test('API 문서에서 OpenAPI 오퍼레이션과 스키마를 열람하고 Mock 응답을 실행한다', async ({ page }) => {
   await openOperatorRoute(page, 'api');
   await expect(page.getByRole('heading', { name: 'API 문서' })).toBeVisible();
-  await expect(page.getByText('OpenAPI 1.2.0', { exact: false })).toBeVisible();
+  await expect(page.getByText('OpenAPI 1.3.0', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: /\/api\/v1\/rents/ }).click();
   await expect(page.getByRole('paragraph').filter({ hasText: '전월세 실거래 조회' })).toBeVisible();

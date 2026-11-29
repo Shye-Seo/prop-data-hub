@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mockApiResponse } from './api-mock';
 import { openApiDocument } from './openapi';
+import { buildSampleDataset } from './fixtures/sample-dataset';
 
 type SpecPath = keyof typeof openApiDocument.paths;
 type SpecOperation = { parameters?: ReadonlyArray<{ name?: string; in?: string; example?: unknown }>; requestBody?: unknown };
@@ -9,7 +10,7 @@ type SpecOperation = { parameters?: ReadonlyArray<{ name?: string; in?: string; 
 function buildPath(path: string, operation: SpecOperation): string {
   const examples: Record<string, string> = {
     complexId: 'MOLIT-26290-001',
-    runId: 'run_20261118_0200_molit',
+    runId: buildSampleDataset().pipelineRuns[0]!.runId,
   };
   return path.replace(/\{(\w+)\}/g, (_match, name: string) => {
     const parameter = operation.parameters?.find((row) => row.name === name && row.in === 'path');
@@ -54,6 +55,8 @@ describe('OpenAPI 명세', () => {
       'complex_compare_add',
       'listing_click',
       'listing_save',
+      'live_listing_filter_change',
+      'live_listing_click',
       'api_doc_mock_run',
       'rate_scenario_adjust',
       'pipeline_source_inspect',

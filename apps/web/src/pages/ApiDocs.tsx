@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { SCHEMA_RELATIONS, SCHEMA_TABLES, mockApiResponse, openApiDocument } from '@prop/shared';
 import { Card, DataNote } from '../components/ui';
 import { tracker } from '../lib/tracker';
+import { dataset } from '../lib/dataset';
 
 type Method = 'get' | 'post';
 
@@ -62,7 +63,7 @@ export default function ApiDocs() {
   const [selectedKey, setSelectedKey] = useState<string>('get /api/v1/transactions');
   const [params, setParams] = useState<Record<string, string>>({
     complexId: 'MOLIT-26290-001',
-    runId: 'run_20261118_0200_molit',
+    runId: dataset.pipelineRuns[0]?.runId ?? 'run_demo_001',
   });
   const [result, setResult] = useState<{ status: number; body: string; path: string } | null>(null);
   const [schemaTable, setSchemaTable] = useState<string>('apt_rent_transactions');
