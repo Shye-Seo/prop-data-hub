@@ -16,7 +16,7 @@ describe('화면 데일리 데이터', () => {
       expect(card.opportunity.items.length).toBeGreaterThan(0);
       const listingEvidence = card.evidence.find((row) => row.kind === 'listing');
       expect(listingEvidence).toBeTruthy();
-      expect(listingEvidence!.url.startsWith('/#radar?listing=')).toBe(true);
+      expect(listingEvidence!.url.startsWith('#radar?listing=')).toBe(true);
       expect(listingEvidence!.url).toContain(encodeURIComponent(listingEvidence!.listingId!));
     }
   });

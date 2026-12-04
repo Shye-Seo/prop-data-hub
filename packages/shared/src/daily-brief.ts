@@ -502,7 +502,11 @@ export function selectDailyStories(clusters: DailyCluster[], params: SelectDaily
 }
 
 function appListingUrl(appBase: string, listingId: string): string {
-  return `${appBase.replace(/\/$/, '')}/#radar?listing=${encodeURIComponent(listingId)}`;
+  const hash = `#radar?listing=${encodeURIComponent(listingId)}`;
+  const base = appBase.replace(/\/+$/, '');
+  // appBase가 없으면 지금 보고 있는 페이지의 해시 라우트로 연다. `/#radar...`처럼 슬래시로 시작하면
+  // GitHub Pages 하위 경로(/prop-data-hub/)에서 사이트 루트로 나가 404가 된다.
+  return base ? `${base}/${hash}` : hash;
 }
 
 function evidenceFor(cluster: DailyCluster, appBase: string): DailyEvidence[] {

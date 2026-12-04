@@ -313,6 +313,17 @@ describe('카드와 리포트', () => {
     expect(card.caveats[0]).toContain('실거래가가 아닙니다');
   });
 
+  it('appBase가 비면 같은 페이지 해시 라우트로 열어 하위 경로 배포에서도 사이트를 벗어나지 않는다', () => {
+    const rows = [
+      makeRow({ id: 'A', priceKrw: 470_000_000, previousPriceKrw: 500_000_000, daysAgo: 1, urgent: true, reference: reference() }),
+      makeRow({ id: 'B', priceKrw: 468_000_000, previousPriceKrw: 500_000_000, daysAgo: 1, reference: reference() }),
+    ];
+    const brief = buildDailyBrief({ rows, now: NOW, complexHouseholds: { 'C-1': 900 }, appBase: '' });
+    const listing = brief.cards[0]?.evidence.find((row) => row.kind === 'listing');
+    expect(listing?.url.startsWith('#radar?listing=')).toBe(true);
+    expect(listing?.url.startsWith('/')).toBe(false);
+  });
+
   it('마크다운 리포트에 고지·근거 링크·빠진 후보·계산 방법이 들어간다', () => {
     const brief = sampleBrief();
     const markdown = renderDailyBriefMarkdown(brief);

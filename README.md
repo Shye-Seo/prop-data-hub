@@ -4,7 +4,7 @@
 
 - **라이브 데모** <https://shye-seo.github.io/prop-data-hub/> — 백엔드 없이 번들 표본으로 모든 화면이 동작합니다
 - **스택** pnpm 워크스페이스 · TypeScript · React 18 · Fastify · PostgreSQL 16 · Playwright
-- **검증** 단위·통합 357건, Playwright E2E 19건, DDL·업서트 SQL은 PGlite(PostgreSQL 16 WASM)에서 실제 실행
+- **검증** 단위·통합 358건, Playwright E2E 19건, DDL·업서트 SQL은 PGlite(PostgreSQL 16 WASM)에서 실제 실행
 
 ## 한눈에
 
@@ -120,7 +120,7 @@ Node 20 · pnpm 9 기준입니다. 수집 키가 없어도 데모·테스트·�
 pnpm install
 pnpm dev:web        # 프론트엔드만 (샘플 데이터) http://localhost:5173
 pnpm dev:api        # API + OpenAPI  http://localhost:8080/api-docs
-pnpm test           # 단위·통합 357건
+pnpm test           # 단위·통합 358건
 pnpm test:e2e       # Playwright 19건 (프로덕션 빌드 대상)
 pnpm report:daily   # 데일리·주간 리포트를 reports/에 마크다운·JSON으로 저장
 ```
@@ -131,8 +131,8 @@ pnpm report:daily   # 데일리·주간 리포트를 reports/에 마크다운·J
 
 | 구분 | 결과 |
 | --- | --- |
-| 공용 라이브러리 / API / 수집 워커 / 웹 | 203 / 49 / 55 / 50 통과 |
-| 합계 | **357 passed** |
+| 공용 라이브러리 / API / 수집 워커 / 웹 | 204 / 49 / 55 / 50 통과 |
+| 합계 | **358 passed** |
 | E2E | **19 passed** (부산 데일리·급매·호가·인기·타겟 추천·안전진단·현금계획·하락률 포함) |
 
 인증키가 없어 실제 공공데이터·부동산 사이트 라이브 호출과 AWS 배포는 하지 않았고, 그 범위는 픽스처·시뮬레이터로만 검증했습니다.
