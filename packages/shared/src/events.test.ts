@@ -144,6 +144,22 @@ describe('behaviorEventSchema', () => {
       }),
       event({ name: 'funnel_step_complete', props: { step: 'report_export', route: '/overview' } }),
       event({
+        name: 'daily_brief_view',
+        props: { window: 'day', windowHours: 72, lawdCds: ['26290', '26500'], cardCount: 5, rejectedCount: 3 },
+      }),
+      event({
+        name: 'daily_card_click',
+        props: {
+          rank: 1,
+          clusterId: 'MOLIT-26500-001|60to85',
+          complexName: '광안자이',
+          sigungu: '수영구',
+          opportunity: 72,
+          importance: 64,
+          listingCount: 3,
+        },
+      }),
+      event({
         name: 'target_recommend_change',
         props: {
           target: 'pet',

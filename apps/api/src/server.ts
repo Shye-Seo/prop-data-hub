@@ -6,6 +6,7 @@ import { registerPipelineRoutes } from './routes/pipeline';
 import { registerEventRoutes } from './routes/events';
 import { registerMarketRoutes } from './routes/market';
 import { registerRadarRoutes } from './routes/radar';
+import { registerDailyRoutes } from './routes/daily';
 import { routeTable } from './routes/validation';
 import { openApiDocument, openApiHtml } from './openapi';
 
@@ -41,6 +42,7 @@ export async function buildServer(options: BuildServerOptions): Promise<FastifyI
   await registerReferenceRoutes(server, options.store);
   await registerMarketRoutes(server, options.store);
   await registerRadarRoutes(server, options.store);
+  await registerDailyRoutes(server, options.store);
   await registerPipelineRoutes(server, options.store);
   await registerEventRoutes(server, options.store);
 

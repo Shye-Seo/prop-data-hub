@@ -152,6 +152,24 @@ const targetRecommendProps = z.object({
   topScore: z.number().int().min(0).max(100).optional(),
 });
 
+const dailyBriefViewProps = z.object({
+  window: z.enum(['day', 'week']),
+  windowHours: z.number().int().min(24).max(168),
+  lawdCds: z.array(z.string().regex(/^\d{5}$/)).max(16),
+  cardCount: z.number().int().min(0).max(10),
+  rejectedCount: z.number().int().min(0).max(50).optional(),
+});
+
+const dailyCardClickProps = z.object({
+  rank: z.number().int().min(1).max(10),
+  clusterId: z.string().min(1).max(160),
+  complexName: z.string().min(1).max(80),
+  sigungu: z.string().min(1).max(20),
+  opportunity: z.number().int().min(0).max(100),
+  importance: z.number().int().min(0).max(100),
+  listingCount: z.number().int().min(1).max(50).optional(),
+});
+
 const funnelStepProps = z.object({
   step: z.enum(FUNNEL_STEPS.map((step) => step.key) as [FunnelStepKey, ...FunnelStepKey[]]),
   route: z.string().max(120),
@@ -176,6 +194,8 @@ export const EVENT_PROP_SCHEMAS = {
   live_listing_filter_change: liveListingFilterProps,
   live_listing_click: liveListingClickProps,
   target_recommend_change: targetRecommendProps,
+  daily_brief_view: dailyBriefViewProps,
+  daily_card_click: dailyCardClickProps,
   funnel_step_complete: funnelStepProps,
 } as const;
 
@@ -383,6 +403,26 @@ export const EVENT_CATALOG: EventDefinition[] = [
     trigger: '호가 표 행을 눌러 상세를 열 때 1회',
     props: ['listingId', 'sourceId', 'complexId', 'priceKrw', 'areaM2', 'discountPct', 'cutPct', 'liveScore'],
     kpi: ['호가 매물 클릭 수', '인하 매물 클릭 전환', '채널별 클릭 비중'],
+    retentionDays: 400,
+    owner: '프로덕트 분석',
+  },
+  {
+    name: 'daily_brief_view',
+    label: '데일리 브리핑 조회',
+    description: '부산 부동산 데일리 화면에서 오늘의 카드(또는 주간 리포트)를 연 시점.',
+    trigger: '데일리·주간 탭이 렌더링된 뒤 1회(같은 창·같은 지역 조합은 1회)',
+    props: ['window', 'windowHours', 'lawdCds', 'cardCount', 'rejectedCount'],
+    kpi: ['데일리 방문 세션', '카드 5장 도달률', '주간 리포트 전환'],
+    retentionDays: 400,
+    owner: '프로덕트 분석',
+  },
+  {
+    name: 'daily_card_click',
+    label: '데일리 카드 클릭',
+    description: '아침 카드의 근거 링크·매물 상세를 눌러 확인한 시점(순위·두 축 점수와 함께 본다).',
+    trigger: '카드 본문 또는 근거 링크를 눌렀을 때 1회',
+    props: ['rank', 'clusterId', 'complexName', 'sigungu', 'opportunity', 'importance', 'listingCount'],
+    kpi: ['카드 순위별 클릭률', '두 축 점수별 반응', '카드→매물 이동 전환'],
     retentionDays: 400,
     owner: '프로덕트 분석',
   },

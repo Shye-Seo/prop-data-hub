@@ -19,7 +19,8 @@
     "test": "pnpm -r test",
     "test:e2e": "playwright test",
     "db:init": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f infra/postgres/init.sql",
-    "collector:once": "pnpm --filter @prop/collector once"
+    "collector:once": "pnpm --filter @prop/collector once",
+    "report:daily": "tsx scripts/daily-report.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0",

@@ -596,3 +596,227 @@ export interface LiveListingSet {
   generatedAt: string;
   bySource: Record<ListingSourceId, number>;
 }
+
+/**
+ * 부산 부동산 데일리의 신호 종류.
+ * 매물 하나는 가장 강한 사건 하나로만 세어 같은 매물이 여러 카드에 중복 등장하지 않게 한다.
+ */
+export type DailySignalCode = 'price_cut' | 'step_cut' | 'new_urgent' | 'deep_discount';
+
+/** 매물 단위 변화 신호. 모두 호가 관측(희망 가격)이며 실거래가가 아니다. */
+export interface DailySignal {
+  code: DailySignalCode;
+  listingId: string;
+  sourceId: ListingSourceId;
+  complexId: string | null;
+  complexName: string;
+  lawdCd: string;
+  sigungu: string;
+  dong: string;
+  areaBand: AreaBandKey;
+  areaM2: number;
+  propertyType: ListingPropertyType;
+  agentType: 'realtor' | 'owner' | 'unknown';
+  /** 사건이 관측된 시점. 가격 신호는 인하 관측 시각, 신규 신호는 최초 관측 시각. */
+  detectedAt: string;
+  /** 인하 직전 호가. 신규 매물이면 null. */
+  previousPriceKrw: number | null;
+  currentPriceKrw: number | null;
+  changeKrw: number | null;
+  /** 직전 관측 대비 변동률(%). 음수가 인하. */
+  changePct: number | null;
+  /** 관측 최고 호가 대비 변동률(%). 음수가 인하. */
+  peakCutPct: number | null;
+  /** 기준 시세 대비 할인율(%). 기준 표본이 3건 미만이면 null. */
+  discountPct: number | null;
+  referenceSamples: number;
+  daysListed: number;
+  urgent: boolean;
+  /** 신호의 크기(%p). 가격 신호는 인하 폭, 신규 신호는 할인 폭 또는 0. */
+  magnitudePct: number;
+}
+
+/** 같은 단지·같은 면적 구간에서 함께 움직인 신호 묶음. */
+export interface DailyCluster {
+  clusterId: string;
+  /** 단지 식별자. 직거래 매물은 complexId가 없어 `lawdCd:단지명`을 쓴다. */
+  complexKey: string;
+  complexId: string | null;
+  complexName: string;
+  lawdCd: string;
+  sigungu: string;
+  dong: string;
+  areaBand: AreaBandKey;
+  areaLabel: string;
+  signals: DailySignal[];
+  listingCount: number;
+  channels: ListingSourceId[];
+  primaryCode: DailySignalCode;
+  urgentCount: number;
+  ownerCount: number;
+  /** 이번 창 안에 처음 관측된 매물 수. */
+  newCount: number;
+  /** 가장 큰 직전 대비 인하율(음수). 가격 신호가 없으면 null. */
+  deepestCutPct: number | null;
+  /** 가장 큰 관측 최고가 대비 인하율(음수). */
+  peakCutPct: number | null;
+  /** 가장 큰 기준 시세 대비 할인율(음수). 기준 표본이 없으면 null. */
+  deepestDiscountPct: number | null;
+  /** 이번 창에서 내린 금액 합계(원, 양수). */
+  totalCutKrw: number;
+  /** 단지 세대수. 직거래 매물·기준정보 없음이면 null. */
+  households: number | null;
+  /** 같은 구에서 이번 창에 움직인 다른 단지 수(자기 자신 제외). */
+  districtComplexCount: number;
+  firstDetectedAt: string;
+  lastDetectedAt: string;
+  /** 이번 창에서 신호가 나타난 날짜(YYYY-MM-DD) 목록. 주간 리포트의 재등장 일수에 쓴다. */
+  appearanceDays: string[];
+}
+
+/** 점수 한 항목. 화면·리포트에 그대로 보여주는 근거다. */
+export interface DailyScoreItem {
+  key: string;
+  label: string;
+  points: number;
+  maxPoints: number;
+  detail: string;
+}
+
+export interface DailyScoreBreakdown {
+  /** 0~100. */
+  total: number;
+  items: DailyScoreItem[];
+}
+
+/** 리포트 카드의 근거 한 줄. url은 앱 화면 또는 원천 데이터 경로다. */
+export interface DailyEvidence {
+  kind: 'listing' | 'source';
+  label: string;
+  url: string;
+  listingId: string | null;
+  sourceId: ListingSourceId | null;
+  observedAt: string | null;
+}
+
+/** 아침 요약 카드 한 장. */
+export interface DailyCard {
+  rank: number;
+  clusterId: string;
+  headline: string;
+  summary: string;
+  sigungu: string;
+  dong: string;
+  complexName: string;
+  areaLabel: string;
+  listingCount: number;
+  channelLabel: string;
+  direction: 'down' | 'new';
+  deepestCutPct: number | null;
+  deepestDiscountPct: number | null;
+  totalCutKrw: number;
+  /** 대표 매물의 현재 호가. */
+  priceKrw: number | null;
+  /** 대표 매물의 인하 전 호가. 신규 매물이면 null. */
+  previousPriceKrw: number | null;
+  opportunity: DailyScoreBreakdown;
+  importance: DailyScoreBreakdown;
+  evidence: DailyEvidence[];
+  caveats: string[];
+}
+
+/** 두 축 게이트 통과 현황. 카드에서 빠진 후보를 이유와 함께 남긴다. */
+export interface DailyGateStats {
+  clusters: number;
+  passed: number;
+  failedOpportunity: number;
+  failedImportance: number;
+  overflow: number;
+  minOpportunity: number;
+  minImportance: number;
+}
+
+/** 오늘 카드에 들지 못한 후보. 왜 빠졌는지 한 줄로 남긴다. */
+export interface DailyRejectedCandidate {
+  clusterId: string;
+  complexName: string;
+  sigungu: string;
+  areaLabel: string;
+  listingCount: number;
+  opportunity: number;
+  importance: number;
+  reason: 'opportunity' | 'importance' | 'overflow';
+  detail: string;
+}
+
+/** 데일리 브리핑 한 부. JSON·마크다운·화면이 같은 객체를 쓴다. */
+export interface DailyBrief {
+  schemaVersion: string;
+  date: string;
+  generatedAt: string;
+  windowHours: number;
+  scopeLabel: string;
+  lawdCds: string[];
+  overview: {
+    listingsObserved: number;
+    listingsMoved: number;
+    complexesMoved: number;
+    districtsMoved: number;
+    newListings: number;
+    urgentListings: number;
+    thinReferenceListings: number;
+    clusters: number;
+    passed: number;
+    medianCutPct: number;
+    largestCutPct: number;
+    totalCutKrw: number;
+    bySignal: Record<DailySignalCode, number>;
+  };
+  cards: DailyCard[];
+  rejected: DailyRejectedCandidate[];
+  gate: DailyGateStats;
+  method: string;
+  disclaimer: string;
+}
+
+/** 주간 리포트의 구별 요약 행. */
+export interface WeeklyDistrictRow {
+  lawdCd: string;
+  sigungu: string;
+  listingsMoved: number;
+  complexesMoved: number;
+  passed: number;
+  medianCutPct: number;
+  deepestCutPct: number;
+  totalCutKrw: number;
+}
+
+/** 주간 리포트에서 여러 날 등장한 단지. */
+export interface WeeklyComplexRow {
+  complexName: string;
+  sigungu: string;
+  areaLabel: string;
+  appearanceDays: number;
+  listingsMoved: number;
+  deepestCutPct: number | null;
+  totalCutKrw: number;
+}
+
+/** 주간 요약 리포트. 데일리 JSON을 다시 세지 않고 같은 원본에서 만든다. */
+export interface WeeklyReport {
+  schemaVersion: string;
+  weekStart: string;
+  weekEnd: string;
+  generatedAt: string;
+  windowHours: number;
+  scopeLabel: string;
+  lawdCds: string[];
+  overview: DailyBrief['overview'];
+  cards: DailyCard[];
+  rejected: DailyRejectedCandidate[];
+  gate: DailyGateStats;
+  byDistrict: WeeklyDistrictRow[];
+  topComplexes: WeeklyComplexRow[];
+  method: string;
+  disclaimer: string;
+}

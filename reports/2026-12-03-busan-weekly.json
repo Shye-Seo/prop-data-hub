@@ -1,0 +1,1168 @@
+{
+  "schemaVersion": "1.0.0",
+  "weekStart": "2026-11-26",
+  "weekEnd": "2026-12-03",
+  "generatedAt": "2026-12-03T00:00:00.000Z",
+  "windowHours": 168,
+  "scopeLabel": "부산 16개 구·군",
+  "lawdCds": [],
+  "overview": {
+    "listingsObserved": 57,
+    "listingsMoved": 34,
+    "complexesMoved": 25,
+    "districtsMoved": 14,
+    "newListings": 4,
+    "urgentListings": 20,
+    "thinReferenceListings": 17,
+    "clusters": 26,
+    "passed": 5,
+    "medianCutPct": -4,
+    "largestCutPct": -7.2,
+    "totalCutKrw": 535000000,
+    "bySignal": {
+      "price_cut": 29,
+      "step_cut": 1,
+      "new_urgent": 3,
+      "deep_discount": 1
+    }
+  },
+  "cards": [
+    {
+      "rank": 1,
+      "clusterId": "MOLIT-26500-001|60to85",
+      "headline": "광안자이 60~85㎡ (18~26평) — 매물 3건 호가 인하 (최대 -4.2%)",
+      "summary": "같은 단지·면적 구간에서 매물 3건이 이번 창에 신호를 냈습니다(가장 큰 인하 -4.2%, 3,200만원). 기준 시세(같은 단지·면적 최근 6개월 중위가, 표본 8건) 대비 -7.8%입니다. 같은 수영구에서 함께 움직인 단지가 3곳 더 있습니다.",
+      "sigungu": "수영구",
+      "dong": "광안동",
+      "complexName": "광안자이",
+      "areaLabel": "60~85㎡ (18~26평)",
+      "listingCount": 3,
+      "channelLabel": "중개 매물",
+      "direction": "down",
+      "deepestCutPct": -4.2,
+      "deepestDiscountPct": -7.8,
+      "totalCutKrw": 40000000,
+      "priceKrw": 779000000,
+      "previousPriceKrw": 787000000,
+      "opportunity": {
+        "total": 72,
+        "items": [
+          {
+            "key": "discount",
+            "label": "시세 대비 할인",
+            "points": 26,
+            "maxPoints": 40,
+            "detail": "기준 시세(같은 단지·면적 최근 6개월 중위가) 대비 -7.8% — -7% 이하"
+          },
+          {
+            "key": "cut",
+            "label": "호가 인하 폭",
+            "points": 26,
+            "maxPoints": 30,
+            "detail": "직전 관측·관측 최고가 대비 최대 -5.5% — -5% 이하"
+          },
+          {
+            "key": "urgent",
+            "label": "급매 키워드",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "매물 설명에 급매·급처 키워드 2건"
+          },
+          {
+            "key": "new_listing",
+            "label": "신규 등록",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "이번 창에 처음 관측된 매물 1건 (등록 7일 이내)"
+          },
+          {
+            "key": "direct",
+            "label": "직거래",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "소유주 직접 등록 매물이 없습니다."
+          }
+        ]
+      },
+      "importance": {
+        "total": 64,
+        "items": [
+          {
+            "key": "spread",
+            "label": "구 단위 확산",
+            "points": 18,
+            "maxPoints": 25,
+            "detail": "같은 수영구에서 이번 창에 호가가 움직인 다른 단지 3곳"
+          },
+          {
+            "key": "width",
+            "label": "클러스터 폭",
+            "points": 16,
+            "maxPoints": 25,
+            "detail": "같은 단지·면적 구간에서 함께 움직인 매물 3건 — 매물 3건"
+          },
+          {
+            "key": "reference",
+            "label": "기준 표본",
+            "points": 10,
+            "maxPoints": 15,
+            "detail": "기준 시세를 만든 같은 단지·면적 최근 6개월 실거래 8건 — 표본 5건 이상"
+          },
+          {
+            "key": "freshness",
+            "label": "신선도",
+            "points": 13,
+            "maxPoints": 15,
+            "detail": "마지막 신호 2026-12-02 18:00 (15시간 전) — 24시간 이내"
+          },
+          {
+            "key": "channels",
+            "label": "채널 교차",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "중개 매물만 움직였습니다."
+          },
+          {
+            "key": "scale",
+            "label": "단지 규모",
+            "points": 7,
+            "maxPoints": 10,
+            "detail": "광안자이 971세대 — 700세대 이상"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "listing",
+          "label": "광안자이 84.93㎡ (25.7평) · 2026-12-02 18:00 관측 · -1.0% · 시세 대비 -2.9%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26500-001-S4",
+          "listingId": "naver_land:NV-MOLIT-26500-001-S4",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-02T09:00:00.000Z"
+        },
+        {
+          "kind": "listing",
+          "label": "광안자이 84.93㎡ (25.7평) · 2026-12-01 18:00 관측 · 신규 관측 · 시세 대비 -5.3%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26500-001-S5",
+          "listingId": "naver_land:NV-MOLIT-26500-001-S5",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-01T09:00:00.000Z"
+        },
+        {
+          "kind": "listing",
+          "label": "광안자이 84.93㎡ (25.7평) · 2026-11-30 18:00 관측 · -4.2% · 시세 대비 -7.8%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26500-001-8",
+          "listingId": "naver_land:NV-MOLIT-26500-001-8",
+          "sourceId": "naver_land",
+          "observedAt": "2026-11-30T09:00:00.000Z"
+        },
+        {
+          "kind": "source",
+          "label": "원천: 실시간 호가 — 단지 중개 매물 · 네이버 부동산(비공식 조회 경로)",
+          "url": "https://new.land.naver.com/",
+          "listingId": null,
+          "sourceId": "naver_land",
+          "observedAt": null
+        }
+      ],
+      "caveats": [
+        "호가는 희망 가격이며 실거래가가 아닙니다."
+      ]
+    },
+    {
+      "rank": 2,
+      "clusterId": "MOLIT-26290-001|under60",
+      "headline": "문현베스티움 60㎡ (18평) 이하 — 매물 4건 호가 인하 (최대 -4.1%)",
+      "summary": "같은 단지·면적 구간에서 매물 4건이 이번 창에 신호를 냈습니다(가장 큰 인하 -4.1%, 1,900만원). 기준 시세(같은 단지·면적 최근 6개월 중위가, 표본 5건) 대비 -11.6%입니다. 같은 남구에서 함께 움직인 단지가 1곳 더 있습니다.",
+      "sigungu": "남구",
+      "dong": "문현동",
+      "complexName": "문현베스티움",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 4,
+      "channelLabel": "중개 매물",
+      "direction": "down",
+      "deepestCutPct": -4.1,
+      "deepestDiscountPct": -11.6,
+      "totalCutKrw": 71000000,
+      "priceKrw": 447000000,
+      "previousPriceKrw": 466000000,
+      "opportunity": {
+        "total": 64,
+        "items": [
+          {
+            "key": "discount",
+            "label": "시세 대비 할인",
+            "points": 34,
+            "maxPoints": 40,
+            "detail": "기준 시세(같은 단지·면적 최근 6개월 중위가) 대비 -11.6% — -10% 이하"
+          },
+          {
+            "key": "cut",
+            "label": "호가 인하 폭",
+            "points": 20,
+            "maxPoints": 30,
+            "detail": "직전 관측·관측 최고가 대비 최대 -4.1% — -3% 이하"
+          },
+          {
+            "key": "urgent",
+            "label": "급매 키워드",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "매물 설명에 급매·급처 키워드 3건"
+          },
+          {
+            "key": "new_listing",
+            "label": "신규 등록",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "이번 창 신규 매물이 없습니다."
+          },
+          {
+            "key": "direct",
+            "label": "직거래",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "소유주 직접 등록 매물이 없습니다."
+          }
+        ]
+      },
+      "importance": {
+        "total": 51,
+        "items": [
+          {
+            "key": "spread",
+            "label": "구 단위 확산",
+            "points": 0,
+            "maxPoints": 25,
+            "detail": "같은 남구에서 이번 창에 호가가 움직인 다른 단지 1곳"
+          },
+          {
+            "key": "width",
+            "label": "클러스터 폭",
+            "points": 21,
+            "maxPoints": 25,
+            "detail": "같은 단지·면적 구간에서 함께 움직인 매물 4건 — 매물 4건"
+          },
+          {
+            "key": "reference",
+            "label": "기준 표본",
+            "points": 10,
+            "maxPoints": 15,
+            "detail": "기준 시세를 만든 같은 단지·면적 최근 6개월 실거래 5건 — 표본 5건 이상"
+          },
+          {
+            "key": "freshness",
+            "label": "신선도",
+            "points": 13,
+            "maxPoints": 15,
+            "detail": "마지막 신호 2026-12-02 18:00 (15시간 전) — 24시간 이내"
+          },
+          {
+            "key": "channels",
+            "label": "채널 교차",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "중개 매물만 움직였습니다."
+          },
+          {
+            "key": "scale",
+            "label": "단지 규모",
+            "points": 7,
+            "maxPoints": 10,
+            "detail": "문현베스티움 743세대 — 700세대 이상"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "listing",
+          "label": "문현베스티움 59.94㎡ (18.1평) · 2026-11-30 18:00 관측 · -4.1% · 시세 대비 -6.8%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26290-001-1",
+          "listingId": "naver_land:NV-MOLIT-26290-001-1",
+          "sourceId": "naver_land",
+          "observedAt": "2026-11-30T09:00:00.000Z"
+        },
+        {
+          "kind": "listing",
+          "label": "문현베스티움 59.94㎡ (18.1평) · 2026-12-02 18:00 관측 · -3.9% · 시세 대비 -8.5%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26290-001-S1",
+          "listingId": "naver_land:NV-MOLIT-26290-001-S1",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-02T09:00:00.000Z"
+        },
+        {
+          "kind": "listing",
+          "label": "문현베스티움 59.94㎡ (18.1평) · 2026-12-02 18:00 관측 · -3.9% · 시세 대비 -11.6%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26290-001-S3",
+          "listingId": "naver_land:NV-MOLIT-26290-001-S3",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-02T09:00:00.000Z"
+        },
+        {
+          "kind": "listing",
+          "label": "문현베스티움 59.94㎡ (18.1평) · 2026-12-01 18:00 관측 · -3.8% · 시세 대비 -10.2%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26290-001-S2",
+          "listingId": "naver_land:NV-MOLIT-26290-001-S2",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-01T09:00:00.000Z"
+        },
+        {
+          "kind": "source",
+          "label": "원천: 실시간 호가 — 단지 중개 매물 · 네이버 부동산(비공식 조회 경로)",
+          "url": "https://new.land.naver.com/",
+          "listingId": null,
+          "sourceId": "naver_land",
+          "observedAt": null
+        }
+      ],
+      "caveats": [
+        "호가는 희망 가격이며 실거래가가 아닙니다."
+      ]
+    },
+    {
+      "rank": 3,
+      "clusterId": "MOLIT-26440-001|60to85",
+      "headline": "명지협성휴포레 60~85㎡ (18~26평) — 신규 저가 매물 (시세 대비 -7.2%)",
+      "summary": "이번 창에 처음 관측된 신규 매물입니다. 현재 호가 5억 1,200만원입니다. 기준 시세(같은 단지·면적 최근 6개월 중위가, 표본 12건) 대비 -7.2%입니다.",
+      "sigungu": "강서구",
+      "dong": "명지동",
+      "complexName": "명지협성휴포레",
+      "areaLabel": "60~85㎡ (18~26평)",
+      "listingCount": 1,
+      "channelLabel": "중개 매물",
+      "direction": "new",
+      "deepestCutPct": null,
+      "deepestDiscountPct": -7.2,
+      "totalCutKrw": 0,
+      "priceKrw": 512000000,
+      "previousPriceKrw": null,
+      "opportunity": {
+        "total": 36,
+        "items": [
+          {
+            "key": "discount",
+            "label": "시세 대비 할인",
+            "points": 26,
+            "maxPoints": 40,
+            "detail": "기준 시세(같은 단지·면적 최근 6개월 중위가) 대비 -7.2% — -7% 이하"
+          },
+          {
+            "key": "cut",
+            "label": "호가 인하 폭",
+            "points": 0,
+            "maxPoints": 30,
+            "detail": "이번 창의 호가 인하가 없습니다(신규 매물 신호)."
+          },
+          {
+            "key": "urgent",
+            "label": "급매 키워드",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "급매·급처 키워드가 없습니다."
+          },
+          {
+            "key": "new_listing",
+            "label": "신규 등록",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "이번 창에 처음 관측된 매물 1건 (등록 7일 이내)"
+          },
+          {
+            "key": "direct",
+            "label": "직거래",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "소유주 직접 등록 매물이 없습니다."
+          }
+        ]
+      },
+      "importance": {
+        "total": 34,
+        "items": [
+          {
+            "key": "spread",
+            "label": "구 단위 확산",
+            "points": 0,
+            "maxPoints": 25,
+            "detail": "같은 강서구에서 함께 움직인 다른 단지가 없습니다."
+          },
+          {
+            "key": "width",
+            "label": "클러스터 폭",
+            "points": 0,
+            "maxPoints": 25,
+            "detail": "같은 단지·면적 구간에서 함께 움직인 매물 1건 — 1건"
+          },
+          {
+            "key": "reference",
+            "label": "기준 표본",
+            "points": 15,
+            "maxPoints": 15,
+            "detail": "기준 시세를 만든 같은 단지·면적 최근 6개월 실거래 12건 — 표본 10건 이상"
+          },
+          {
+            "key": "freshness",
+            "label": "신선도",
+            "points": 9,
+            "maxPoints": 15,
+            "detail": "마지막 신호 2026-12-01 18:00 (39시간 전) — 48시간 이내"
+          },
+          {
+            "key": "channels",
+            "label": "채널 교차",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "중개 매물만 움직였습니다."
+          },
+          {
+            "key": "scale",
+            "label": "단지 규모",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "명지협성휴포레 1,664세대 — 1,000세대 이상"
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "listing",
+          "label": "명지협성휴포레 84.92㎡ (25.7평) · 2026-12-01 18:00 관측 · 신규 관측 · 시세 대비 -7.2%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=naver_land%3ANV-MOLIT-26440-001-S8",
+          "listingId": "naver_land:NV-MOLIT-26440-001-S8",
+          "sourceId": "naver_land",
+          "observedAt": "2026-12-01T09:00:00.000Z"
+        },
+        {
+          "kind": "source",
+          "label": "원천: 실시간 호가 — 단지 중개 매물 · 네이버 부동산(비공식 조회 경로)",
+          "url": "https://new.land.naver.com/",
+          "listingId": null,
+          "sourceId": "naver_land",
+          "observedAt": null
+        }
+      ],
+      "caveats": [
+        "호가는 희망 가격이며 실거래가가 아닙니다.",
+        "이 단지·면적에서 함께 움직인 매물이 1건뿐이라 확산으로 보지 않았습니다."
+      ]
+    },
+    {
+      "rank": 4,
+      "clusterId": "26500:남천동 빌라|under60",
+      "headline": "남천동 빌라 60㎡ (18평) 이하 — 2,000만원 인하 (-5.9%)",
+      "summary": "매물 1건이 최근 관측에서 움직였습니다. 직전 호가 3억 3,800만원에서 3억 1,800만원으로 2,000만원 내렸습니다(-5.9%). 같은 수영구에서 함께 움직인 단지가 3곳 더 있습니다.",
+      "sigungu": "수영구",
+      "dong": "남천동",
+      "complexName": "남천동 빌라",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "channelLabel": "동네 직거래",
+      "direction": "down",
+      "deepestCutPct": -5.9,
+      "deepestDiscountPct": null,
+      "totalCutKrw": 20000000,
+      "priceKrw": 318000000,
+      "previousPriceKrw": 338000000,
+      "opportunity": {
+        "total": 41,
+        "items": [
+          {
+            "key": "discount",
+            "label": "시세 대비 할인",
+            "points": 0,
+            "maxPoints": 40,
+            "detail": "같은 단지·면적 실거래가 3건 미만이라 기준 시세를 만들지 못했습니다."
+          },
+          {
+            "key": "cut",
+            "label": "호가 인하 폭",
+            "points": 26,
+            "maxPoints": 30,
+            "detail": "직전 관측·관측 최고가 대비 최대 -5.9% — -5% 이하"
+          },
+          {
+            "key": "urgent",
+            "label": "급매 키워드",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "매물 설명에 급매·급처 키워드 1건"
+          },
+          {
+            "key": "new_listing",
+            "label": "신규 등록",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "이번 창 신규 매물이 없습니다."
+          },
+          {
+            "key": "direct",
+            "label": "직거래",
+            "points": 5,
+            "maxPoints": 5,
+            "detail": "소유주 직접 등록 1건 — 중개 수수료가 없고 조건 협상 여지가 있습니다."
+          }
+        ]
+      },
+      "importance": {
+        "total": 31,
+        "items": [
+          {
+            "key": "spread",
+            "label": "구 단위 확산",
+            "points": 18,
+            "maxPoints": 25,
+            "detail": "같은 수영구에서 이번 창에 호가가 움직인 다른 단지 3곳"
+          },
+          {
+            "key": "width",
+            "label": "클러스터 폭",
+            "points": 0,
+            "maxPoints": 25,
+            "detail": "같은 단지·면적 구간에서 함께 움직인 매물 1건 — 1건"
+          },
+          {
+            "key": "reference",
+            "label": "기준 표본",
+            "points": 0,
+            "maxPoints": 15,
+            "detail": "기준 시세를 만들 실거래 표본이 없습니다(3건 미만)."
+          },
+          {
+            "key": "freshness",
+            "label": "신선도",
+            "points": 13,
+            "maxPoints": 15,
+            "detail": "마지막 신호 2026-12-02 18:00 (15시간 전) — 24시간 이내"
+          },
+          {
+            "key": "channels",
+            "label": "채널 교차",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "동네 직거래만 움직였습니다."
+          },
+          {
+            "key": "scale",
+            "label": "단지 규모",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "직거래 매물이거나 단지 기준정보가 없어 세대수를 확인하지 못했습니다."
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "listing",
+          "label": "남천동 빌라 58.9㎡ (17.8평) · 2026-12-02 18:00 관측 · -5.9%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=daangn_realestate%3ADG-26500-007",
+          "listingId": "daangn_realestate:DG-26500-007",
+          "sourceId": "daangn_realestate",
+          "observedAt": "2026-12-02T09:00:00.000Z"
+        },
+        {
+          "kind": "source",
+          "label": "원천: 실시간 호가 — 동네 직거래 매물 · 당근 부동산(비공식 조회 경로)",
+          "url": "https://realty.daangn.com/",
+          "listingId": null,
+          "sourceId": "daangn_realestate",
+          "observedAt": null
+        }
+      ],
+      "caveats": [
+        "호가는 희망 가격이며 실거래가가 아닙니다.",
+        "같은 단지·면적 실거래가 3건 미만이라 시세 대비 할인율을 계산하지 못했습니다.",
+        "이 단지·면적에서 함께 움직인 매물이 1건뿐이라 확산으로 보지 않았습니다.",
+        "동네 직거래 매물은 중개사 확인을 거치지 않았습니다."
+      ]
+    },
+    {
+      "rank": 5,
+      "clusterId": "26500:민락 빌라|under60",
+      "headline": "민락 빌라 60㎡ (18평) 이하 — 1,500만원 인하 (-4.9%)",
+      "summary": "매물 1건이 최근 관측에서 움직였습니다. 직전 호가 3억 400만원에서 2억 8,900만원으로 1,500만원 내렸습니다(-4.9%). 같은 수영구에서 함께 움직인 단지가 3곳 더 있습니다.",
+      "sigungu": "수영구",
+      "dong": "민락동",
+      "complexName": "민락 빌라",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "channelLabel": "동네 직거래",
+      "direction": "down",
+      "deepestCutPct": -4.9,
+      "deepestDiscountPct": null,
+      "totalCutKrw": 15000000,
+      "priceKrw": 289000000,
+      "previousPriceKrw": 304000000,
+      "opportunity": {
+        "total": 35,
+        "items": [
+          {
+            "key": "discount",
+            "label": "시세 대비 할인",
+            "points": 0,
+            "maxPoints": 40,
+            "detail": "같은 단지·면적 실거래가 3건 미만이라 기준 시세를 만들지 못했습니다."
+          },
+          {
+            "key": "cut",
+            "label": "호가 인하 폭",
+            "points": 20,
+            "maxPoints": 30,
+            "detail": "직전 관측·관측 최고가 대비 최대 -4.9% — -3% 이하"
+          },
+          {
+            "key": "urgent",
+            "label": "급매 키워드",
+            "points": 10,
+            "maxPoints": 10,
+            "detail": "매물 설명에 급매·급처 키워드 1건"
+          },
+          {
+            "key": "new_listing",
+            "label": "신규 등록",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "이번 창 신규 매물이 없습니다."
+          },
+          {
+            "key": "direct",
+            "label": "직거래",
+            "points": 5,
+            "maxPoints": 5,
+            "detail": "소유주 직접 등록 1건 — 중개 수수료가 없고 조건 협상 여지가 있습니다."
+          }
+        ]
+      },
+      "importance": {
+        "total": 31,
+        "items": [
+          {
+            "key": "spread",
+            "label": "구 단위 확산",
+            "points": 18,
+            "maxPoints": 25,
+            "detail": "같은 수영구에서 이번 창에 호가가 움직인 다른 단지 3곳"
+          },
+          {
+            "key": "width",
+            "label": "클러스터 폭",
+            "points": 0,
+            "maxPoints": 25,
+            "detail": "같은 단지·면적 구간에서 함께 움직인 매물 1건 — 1건"
+          },
+          {
+            "key": "reference",
+            "label": "기준 표본",
+            "points": 0,
+            "maxPoints": 15,
+            "detail": "기준 시세를 만들 실거래 표본이 없습니다(3건 미만)."
+          },
+          {
+            "key": "freshness",
+            "label": "신선도",
+            "points": 13,
+            "maxPoints": 15,
+            "detail": "마지막 신호 2026-12-02 18:00 (15시간 전) — 24시간 이내"
+          },
+          {
+            "key": "channels",
+            "label": "채널 교차",
+            "points": 0,
+            "maxPoints": 5,
+            "detail": "동네 직거래만 움직였습니다."
+          },
+          {
+            "key": "scale",
+            "label": "단지 규모",
+            "points": 0,
+            "maxPoints": 10,
+            "detail": "직거래 매물이거나 단지 기준정보가 없어 세대수를 확인하지 못했습니다."
+          }
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "listing",
+          "label": "민락 빌라 55.2㎡ (16.7평) · 2026-12-02 18:00 관측 · -4.9%",
+          "url": "https://shye-seo.github.io/prop-data-hub/#radar?listing=daangn_realestate%3ADG-26500-013",
+          "listingId": "daangn_realestate:DG-26500-013",
+          "sourceId": "daangn_realestate",
+          "observedAt": "2026-12-02T09:00:00.000Z"
+        },
+        {
+          "kind": "source",
+          "label": "원천: 실시간 호가 — 동네 직거래 매물 · 당근 부동산(비공식 조회 경로)",
+          "url": "https://realty.daangn.com/",
+          "listingId": null,
+          "sourceId": "daangn_realestate",
+          "observedAt": null
+        }
+      ],
+      "caveats": [
+        "호가는 희망 가격이며 실거래가가 아닙니다.",
+        "같은 단지·면적 실거래가 3건 미만이라 시세 대비 할인율을 계산하지 못했습니다.",
+        "이 단지·면적에서 함께 움직인 매물이 1건뿐이라 확산으로 보지 않았습니다.",
+        "동네 직거래 매물은 중개사 확인을 거치지 않았습니다."
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "clusterId": "MOLIT-26320-003|85to115",
+      "complexName": "e편한세상 화명힐스",
+      "sigungu": "북구",
+      "areaLabel": "85~115㎡ (26~35평)",
+      "listingCount": 3,
+      "opportunity": 30,
+      "importance": 46,
+      "reason": "overflow",
+      "detail": "두 축을 통과했지만 오늘 카드 상위 5장에 들지 못했습니다(약한 고리 30점)."
+    },
+    {
+      "clusterId": "MOLIT-26440-001|under60",
+      "complexName": "명지협성휴포레",
+      "sigungu": "강서구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 2,
+      "opportunity": 30,
+      "importance": 33,
+      "reason": "overflow",
+      "detail": "두 축을 통과했지만 오늘 카드 상위 5장에 들지 못했습니다(약한 고리 30점)."
+    },
+    {
+      "clusterId": "MOLIT-26410-003|under60",
+      "complexName": "구서동롯데캐슬골드2단지",
+      "sigungu": "금정구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 28,
+      "importance": 25,
+      "reason": "opportunity",
+      "detail": "매수 기회 28점 < 기준 30점 — 급매 키워드, 신규 등록에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26530-002|under60",
+      "complexName": "우신모라",
+      "sigungu": "사상구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 64,
+      "importance": 25,
+      "reason": "importance",
+      "detail": "시장 중요도 25점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26140-001|under60",
+      "complexName": "대신푸르지오",
+      "sigungu": "서구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 46,
+      "importance": 22,
+      "reason": "importance",
+      "detail": "시장 중요도 22점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26320-002|over115",
+      "complexName": "화명대림타운",
+      "sigungu": "북구",
+      "areaLabel": "115㎡ (35평) 초과",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 20,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26200-001|60to85",
+      "complexName": "동삼그린힐",
+      "sigungu": "영도구",
+      "areaLabel": "60~85㎡ (18~26평)",
+      "listingCount": 1,
+      "opportunity": 30,
+      "importance": 20,
+      "reason": "importance",
+      "detail": "시장 중요도 20점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26230-002|over115",
+      "complexName": "서면아이파크",
+      "sigungu": "부산진구",
+      "areaLabel": "115㎡ (35평) 초과",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 25,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26350-001|over115",
+      "complexName": "해운대두산위브더제니스",
+      "sigungu": "해운대구",
+      "areaLabel": "115㎡ (35평) 초과",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 25,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26500-003|85to115",
+      "complexName": "센텀비치푸르지오",
+      "sigungu": "수영구",
+      "areaLabel": "85~115㎡ (26~35평)",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 33,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26230:서면 오피스텔|under60",
+      "complexName": "서면 오피스텔",
+      "sigungu": "부산진구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 25,
+      "importance": 19,
+      "reason": "opportunity",
+      "detail": "매수 기회 25점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26230:전포 오피스텔|under60",
+      "complexName": "전포 오피스텔",
+      "sigungu": "부산진구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 41,
+      "importance": 15,
+      "reason": "importance",
+      "detail": "시장 중요도 15점 < 기준 30점 — 클러스터 폭, 기준 표본에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26380-001|under60",
+      "complexName": "하단에스케이뷰",
+      "sigungu": "사하구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 15,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26260:온천 오피스텔|under60",
+      "complexName": "온천 오피스텔",
+      "sigungu": "동래구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 45,
+      "importance": 13,
+      "reason": "importance",
+      "detail": "시장 중요도 13점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26290:대연동 오피스텔|under60",
+      "complexName": "대연동 오피스텔",
+      "sigungu": "남구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 35,
+      "importance": 13,
+      "reason": "importance",
+      "detail": "시장 중요도 13점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26290:문현 소형빌라|under60",
+      "complexName": "문현 소형빌라",
+      "sigungu": "남구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 25,
+      "importance": 13,
+      "reason": "opportunity",
+      "detail": "매수 기회 25점 < 기준 30점 — 시세 대비 할인, 호가 인하 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "MOLIT-26320-001|under60",
+      "complexName": "화명롯데캐슬카이저",
+      "sigungu": "북구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 20,
+      "importance": 10,
+      "reason": "opportunity",
+      "detail": "매수 기회 20점 < 기준 30점 — 시세 대비 할인, 호가 인하 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26380:하단 빌라|under60",
+      "complexName": "하단 빌라",
+      "sigungu": "사하구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 25,
+      "importance": 9,
+      "reason": "opportunity",
+      "detail": "매수 기회 25점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26470:연산 오피스텔|under60",
+      "complexName": "연산 오피스텔",
+      "sigungu": "연제구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 17,
+      "importance": 9,
+      "reason": "opportunity",
+      "detail": "매수 기회 17점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26170:범일 오피스텔|under60",
+      "complexName": "범일 오피스텔",
+      "sigungu": "동구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 35,
+      "importance": 5,
+      "reason": "importance",
+      "detail": "시장 중요도 5점 < 기준 30점 — 구 단위 확산, 클러스터 폭에서 점수를 얻지 못했습니다."
+    },
+    {
+      "clusterId": "26350:우동 오피스텔|under60",
+      "complexName": "우동 오피스텔",
+      "sigungu": "해운대구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "listingCount": 1,
+      "opportunity": 25,
+      "importance": 5,
+      "reason": "opportunity",
+      "detail": "매수 기회 25점 < 기준 30점 — 시세 대비 할인, 급매 키워드에서 점수를 얻지 못했습니다."
+    }
+  ],
+  "gate": {
+    "clusters": 26,
+    "passed": 5,
+    "failedOpportunity": 12,
+    "failedImportance": 7,
+    "overflow": 2,
+    "minOpportunity": 30,
+    "minImportance": 30
+  },
+  "byDistrict": [
+    {
+      "lawdCd": "26290",
+      "sigungu": "남구",
+      "listingsMoved": 6,
+      "complexesMoved": 3,
+      "passed": 1,
+      "medianCutPct": -4,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 78000000
+    },
+    {
+      "lawdCd": "26500",
+      "sigungu": "수영구",
+      "listingsMoved": 6,
+      "complexesMoved": 4,
+      "passed": 3,
+      "medianCutPct": -5,
+      "deepestCutPct": -5.9,
+      "totalCutKrw": 103000000
+    },
+    {
+      "lawdCd": "26320",
+      "sigungu": "북구",
+      "listingsMoved": 5,
+      "complexesMoved": 3,
+      "passed": 0,
+      "medianCutPct": -4,
+      "deepestCutPct": -4.2,
+      "totalCutKrw": 105000000
+    },
+    {
+      "lawdCd": "26230",
+      "sigungu": "부산진구",
+      "listingsMoved": 3,
+      "complexesMoved": 3,
+      "passed": 0,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -6.4,
+      "totalCutKrw": 56000000
+    },
+    {
+      "lawdCd": "26440",
+      "sigungu": "강서구",
+      "listingsMoved": 3,
+      "complexesMoved": 2,
+      "passed": 1,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 31000000
+    },
+    {
+      "lawdCd": "26350",
+      "sigungu": "해운대구",
+      "listingsMoved": 2,
+      "complexesMoved": 2,
+      "passed": 0,
+      "medianCutPct": -4,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 68000000
+    },
+    {
+      "lawdCd": "26380",
+      "sigungu": "사하구",
+      "listingsMoved": 2,
+      "complexesMoved": 2,
+      "passed": 0,
+      "medianCutPct": -4,
+      "deepestCutPct": -4,
+      "totalCutKrw": 21000000
+    },
+    {
+      "lawdCd": "26140",
+      "sigungu": "서구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 16000000
+    },
+    {
+      "lawdCd": "26170",
+      "sigungu": "동구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -4.6,
+      "deepestCutPct": -4.6,
+      "totalCutKrw": 7000000
+    },
+    {
+      "lawdCd": "26200",
+      "sigungu": "영도구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 11000000
+    },
+    {
+      "lawdCd": "26260",
+      "sigungu": "동래구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -7.2,
+      "deepestCutPct": -7.2,
+      "totalCutKrw": 11000000
+    },
+    {
+      "lawdCd": "26410",
+      "sigungu": "금정구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 15000000
+    },
+    {
+      "lawdCd": "26470",
+      "sigungu": "연제구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -2.5,
+      "deepestCutPct": -2.5,
+      "totalCutKrw": 4000000
+    },
+    {
+      "lawdCd": "26530",
+      "sigungu": "사상구",
+      "listingsMoved": 1,
+      "complexesMoved": 1,
+      "passed": 0,
+      "medianCutPct": -4.1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 9000000
+    }
+  ],
+  "topComplexes": [
+    {
+      "complexName": "문현베스티움",
+      "sigungu": "남구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 3,
+      "listingsMoved": 4,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 71000000
+    },
+    {
+      "complexName": "e편한세상 화명힐스",
+      "sigungu": "북구",
+      "areaLabel": "85~115㎡ (26~35평)",
+      "appearanceDays": 3,
+      "listingsMoved": 3,
+      "deepestCutPct": -4.2,
+      "totalCutKrw": 78000000
+    },
+    {
+      "complexName": "광안자이",
+      "sigungu": "수영구",
+      "areaLabel": "60~85㎡ (18~26평)",
+      "appearanceDays": 3,
+      "listingsMoved": 3,
+      "deepestCutPct": -4.2,
+      "totalCutKrw": 40000000
+    },
+    {
+      "complexName": "명지협성휴포레",
+      "sigungu": "강서구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 2,
+      "listingsMoved": 2,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 31000000
+    },
+    {
+      "complexName": "구서동롯데캐슬골드2단지",
+      "sigungu": "금정구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 1,
+      "listingsMoved": 1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 15000000
+    },
+    {
+      "complexName": "남천동 빌라",
+      "sigungu": "수영구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 1,
+      "listingsMoved": 1,
+      "deepestCutPct": -5.9,
+      "totalCutKrw": 20000000
+    },
+    {
+      "complexName": "대신푸르지오",
+      "sigungu": "서구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 1,
+      "listingsMoved": 1,
+      "deepestCutPct": -4.1,
+      "totalCutKrw": 16000000
+    },
+    {
+      "complexName": "대연동 오피스텔",
+      "sigungu": "남구",
+      "areaLabel": "60㎡ (18평) 이하",
+      "appearanceDays": 1,
+      "listingsMoved": 1,
+      "deepestCutPct": -4,
+      "totalCutKrw": 7000000
+    }
+  ],
+  "method": "주간 리포트는 최근 168시간(7일) 창에 같은 규칙을 적용하고, 같은 단지가 신호를 낸 날짜 수를 함께 셉니다. 데일리와 같은 함수·같은 기준 시세를 쓰므로 주중 카드와 주간 카드의 숫자가 어긋나지 않습니다.",
+  "disclaimer": "이 리포트는 공개 데이터를 정리한 정보 제공 자료이며 투자 권유가 아닙니다. 호가는 중개사·소유주가 붙인 희망 가격으로 실거래가가 아니고, 기준 시세는 같은 단지·면적 구간 최근 6개월 실거래가 3건 이상일 때만 계산합니다. 매수·매도 결정과 그 결과는 이용자 본인의 판단과 책임입니다."
+}

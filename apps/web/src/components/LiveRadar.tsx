@@ -64,9 +64,9 @@ const DAYS_OPTIONS = [
 
 const CHANNELS: ListingSourceId[] = ['naver_land', 'daangn_realestate'];
 
-export default function LiveRadar() {
+export default function LiveRadar({ initialListingId = null }: { initialListingId?: string | null } = {}) {
   const [filter, setFilter] = useState<LiveFilterState>(DEFAULT_LIVE_FILTER);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialListingId);
 
   const { rows, summary } = useMemo(() => liveResults(filter), [filter]);
   const selected = selectedId ? rows.find((row) => row.listingId === selectedId) : undefined;

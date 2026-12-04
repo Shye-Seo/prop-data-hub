@@ -222,6 +222,55 @@ test('메인 화면 내비게이션에는 제품 화면만 걸려 있다', async
   await expect(page.getByRole('status')).toContainText('관심에 담았습니다');
 });
 
+test('부산 데일리가 두 축 카드·빠진 후보·리포트 미리보기를 보여준다', async ({ page }) => {
+  await navigateTo(page, /부산 데일리/);
+  await expect(page.getByRole('heading', { name: '부산 부동산 데일리' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '오늘의 카드' })).toBeVisible();
+  await expect(page.getByText('투자 권유가 아닙니다', { exact: false }).first()).toBeVisible();
+
+  const cards = page.locator('[data-testid^="daily-card-"]');
+  await expect.poll(async () => cards.count()).toBeGreaterThan(0);
+  const cardCount = await cards.count();
+  expect(cardCount).toBeLessThanOrEqual(5);
+  await expect(cards.first()).toContainText('매수 기회');
+  await expect(cards.first()).toContainText('시장 중요도');
+  await expect(cards.first()).toContainText('근거');
+
+  // 점수 근거는 접혀 있다가 펼치면 항목별 배점이 보인다.
+  await cards.first().getByText('점수 근거').first().click();
+  await expect(cards.first()).toContainText('시세 대비 할인');
+
+  await waitForEvent(page, 'daily_brief_view', (event) => event.props.window === 'day' && Number(event.props.cardCount) > 0);
+
+  // 카드에서 빠진 후보는 왜 빠졌는지 표로 남는다.
+  const rejected = page.locator('[data-testid="daily-rejected-table"] tbody tr');
+  if ((await rejected.count()) > 0) {
+    await expect(rejected.first()).toContainText(/기준|상위/);
+  }
+
+  // 근거 링크는 실시간 호가 탭의 해당 매물을 바로 연다.
+  const firstEvidence = cards.first().getByRole('link').first();
+  const href = await firstEvidence.getAttribute('href');
+  expect(href).toContain('#radar?listing=');
+  await firstEvidence.click();
+  await expect(page).toHaveURL(/#radar\?listing=/);
+  await expect(page.getByText('호가 조건')).toBeVisible();
+  await expect(page.getByTestId('live-detail')).toContainText('기준 시세(중위)');
+  await waitForEvent(page, 'daily_card_click', (event) => Number(event.props.rank) >= 1);
+
+  // 주간 탭은 구별 요약이 있는 리포트로 바뀌고 마크다운을 내려받을 수 있다.
+  await navigateTo(page, /부산 데일리/);
+  await page.getByTestId('daily-period-week').click();
+  await expect(page.getByRole('heading', { name: '주간 리포트' })).toBeVisible();
+  await expect(page.getByTestId('daily-markdown')).toContainText('# 부산 부동산 주간');
+  await waitForEvent(page, 'daily_brief_view', (event) => event.props.window === 'week');
+
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('daily-download-md').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/busan-week-\d{4}-\d{2}-\d{2}\.md/);
+});
+
 test('구별 리스크 화면이 전세가율·이상 거래 배지와 상세 신호를 보여준다', async ({ page }) => {
   await navigateTo(page, /구별 리스크/);
   await expect(page.getByRole('heading', { name: '구별 리스크' })).toBeVisible();
@@ -387,7 +436,7 @@ test('5대 타겟 추천이 타겟별 순위·이유와 인기 필터를 제공�
 test('API 문서에서 OpenAPI 오퍼레이션과 스키마를 열람하고 Mock 응답을 실행한다', async ({ page }) => {
   await openOperatorRoute(page, 'api');
   await expect(page.getByRole('heading', { name: 'API 문서' })).toBeVisible();
-  await expect(page.getByText('OpenAPI 1.3.0', { exact: false })).toBeVisible();
+  await expect(page.getByText('OpenAPI 1.4.0', { exact: false })).toBeVisible();
 
   await page.getByRole('button', { name: /\/api\/v1\/rents/ }).click();
   await expect(page.getByRole('paragraph').filter({ hasText: '전월세 실거래 조회' })).toBeVisible();

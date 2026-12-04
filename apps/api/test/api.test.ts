@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { buildServer } from '../src/server';
 import { MemoryStore } from '../src/store/memory-store';
 import { openApiDocument } from '../src/openapi';
-import { SAMPLE_COMPLEXES } from '@prop/shared';
+import { EVENT_NAMES, SAMPLE_COMPLEXES } from '@prop/shared';
 
 const SESSION = 'session-api-test-0001';
 const USER = 'user-api-test-0001';
@@ -247,7 +247,7 @@ describe('API', () => {
     expect(Object.keys(document.paths)).toEqual(
       expect.arrayContaining(['/api/v1/transactions', '/api/v1/events', '/api/v1/rents', '/api/v1/market/jeonse-ratio']),
     );
-    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(17);
+    expect(openApiDocument.components.schemas.BehaviorEvent.properties.name.enum).toHaveLength(EVENT_NAMES.length);
 
     const html = await server.inject({ method: 'GET', url: '/api-docs' });
     expect(html.statusCode).toBe(200);

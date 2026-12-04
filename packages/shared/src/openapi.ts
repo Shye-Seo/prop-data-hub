@@ -12,9 +12,10 @@ export const openApiDocument = {
   openapi: '3.0.3',
   info: {
     title: 'prop-data-hub API',
-    version: '1.3.0',
+    version: '1.4.0',
     description:
       '부동산 실거래가·전월세·거시지표 수집 결과와 사용자 행동 이벤트를 조회·수집하는 API. ' +
+      '호가 변동을 두 축(매수 기회·시장 중요도)으로 점수화해 아침 카드 5장과 주간 리포트(마크다운·JSON)를 만드는 데일리 API를 포함한다. ' +
       '부산 16개 구·군의 350세대 이상 단지 매매 급매·저평가 레이더(/radar/live-listings 포함), 5대 타겟 맞춤 추천에 쓰이는 입지·인기 판정 지표와 맞춤 알림 규칙을 포함한다. ' +
       '실시간 호가는 네이버 부동산·당근 부동산의 공개 조회 경로를 주기적으로 관측한 값이며 실거래가가 아니다. ' +
       '모든 금액은 원(KRW), 면적은 ㎡, 평당가는 원/평 기준이다. ' +
@@ -26,6 +27,7 @@ export const openApiDocument = {
   ],
   tags: [
     { name: 'reference', description: '지역·단지 기준정보' },
+    { name: 'daily', description: '부산 부동산 데일리 — 아침 카드·주간 리포트' },
     { name: 'transactions', description: '실거래가 조회' },
     { name: 'market', description: '전월세·전세가율' },
     { name: 'radar', description: '350세대+ 매매 급매·저평가 레이더와 알림 규칙' },
@@ -420,6 +422,81 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/v1/daily/brief': {
+      get: {
+        tags: ['daily'],
+        summary: '부산 부동산 데일리 브리핑(아침 카드)',
+        description:
+          '최근 창(기본 72시간)의 호가 신호를 같은 단지·면적 구간으로 묶고, 매수 기회(시세 할인 40·인하 폭 30·급매/신규 20·직거래 5)와 ' +
+          '시장 중요도(구 확산 25·클러스터 폭 25·기준 표본 15·신선도 15·단지 규모 10·채널 교차 5)를 서로 다른 입력으로 따로 점수화한다. ' +
+          '두 축 기준(기본 30점·30점)을 모두 넘은 클러스터만 카드로 올리고, 순위는 두 점수의 최솟값 순이다. ' +
+          '통과하지 못한 후보는 rejected에 이유와 함께 남는다. 모든 카드에는 근거 링크와 “투자 권유 아님” 고지가 붙는다.',
+        parameters: [
+          { name: 'lawdCds', in: 'query', schema: { type: 'string', example: '26290,26500' }, description: '쉼표 구분 시군구 5자리 코드(최대 16)' },
+          { name: 'windowHours', in: 'query', schema: { type: 'integer', minimum: 24, maximum: 168, default: 72 }, description: '신호를 볼 시간 창(시간)' },
+          { name: 'top', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 }, description: '카드 수' },
+          { name: 'minOpportunity', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 100, default: 30 } },
+          { name: 'minImportance', in: 'query', schema: { type: 'integer', minimum: 0, maximum: 100, default: 30 } },
+          { name: 'format', in: 'query', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' }, description: 'markdown이면 발행용 마크다운 텍스트' },
+        ],
+        responses: {
+          '200': {
+            description: '데일리 브리핑(카드·요약·빠진 후보·계산 방법·고지)',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    date: { type: 'string', example: '2026-12-03' },
+                    windowHours: { type: 'integer' },
+                    overview: { type: 'object' },
+                    cards: { type: 'array', items: { $ref: '#/components/schemas/DailyCard' } },
+                    rejected: { type: 'array', items: { type: 'object' } },
+                    gate: { type: 'object' },
+                    method: { type: 'string' },
+                    disclaimer: { type: 'string' },
+                  },
+                },
+              },
+              'text/markdown': { schema: { type: 'string' } },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+        },
+      },
+    },
+    '/api/v1/daily/report': {
+      get: {
+        tags: ['daily'],
+        summary: '부산 부동산 데일리·주간 리포트(마크다운/JSON)',
+        description:
+          'period=day면 데일리, week면 7일 주간 리포트를 만든다. 발행 파일로 바로 쓰는 마크다운(format=markdown)과 ' +
+          '같은 내용의 JSON을 함께 돌려준다. 주간 리포트는 구별 요약과 여러 날 등장한 단지를 더한다.',
+        parameters: [
+          { name: 'period', in: 'query', schema: { type: 'string', enum: ['day', 'week'], default: 'day' } },
+          { name: 'lawdCds', in: 'query', schema: { type: 'string', example: '26290,26500' } },
+          { name: 'top', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 } },
+          { name: 'format', in: 'query', schema: { type: 'string', enum: ['json', 'markdown'], default: 'json' } },
+        ],
+        responses: {
+          '200': {
+            description: '리포트 JSON 또는 마크다운',
+            content: {
+              'application/json': { schema: { type: 'object' } },
+              'text/markdown': { schema: { type: 'string' } },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+        },
+      },
+    },
+    '/api/v1/daily/method': {
+      get: {
+        tags: ['daily'],
+        summary: '데일리 점수·게이트·신호 정의',
+        responses: { '200': { description: '점수 배점·창·게이트·신호 라벨' } },
+      },
+    },
     '/api/v1/radar/alert-rules': {
       get: {
         tags: ['radar'],
@@ -504,6 +581,40 @@ export const openApiDocument = {
       },
     },
     schemas: {
+      DailyCard: {
+        type: 'object',
+        description: '아침 요약 카드 한 장. 호가는 희망 가격이며 실거래가가 아니다.',
+        properties: {
+          rank: { type: 'integer' },
+          clusterId: { type: 'string' },
+          headline: { type: 'string' },
+          summary: { type: 'string' },
+          sigungu: { type: 'string' },
+          dong: { type: 'string' },
+          complexName: { type: 'string' },
+          areaLabel: { type: 'string' },
+          listingCount: { type: 'integer' },
+          channelLabel: { type: 'string' },
+          deepestCutPct: { type: 'number', nullable: true },
+          deepestDiscountPct: { type: 'number', nullable: true },
+          totalCutKrw: { type: 'integer' },
+          priceKrw: { type: 'integer', nullable: true },
+          opportunity: { type: 'object', properties: { total: { type: 'integer' }, items: { type: 'array', items: { type: 'object' } } } },
+          importance: { type: 'object', properties: { total: { type: 'integer' }, items: { type: 'array', items: { type: 'object' } } } },
+          evidence: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                kind: { type: 'string', enum: ['listing', 'source'] },
+                label: { type: 'string' },
+                url: { type: 'string' },
+              },
+            },
+          },
+          caveats: { type: 'array', items: { type: 'string' } },
+        },
+      },
       RegionList: {
         type: 'object',
         properties: {

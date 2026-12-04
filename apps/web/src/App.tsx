@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NAV_ROUTES, ROUTE_TITLES, useRoute, type RouteKey } from './lib/router';
 import { tracker } from './lib/tracker';
 import { SAMPLE_END_MONTH } from '@prop/shared';
+import Daily from './pages/Daily';
 import Overview from './pages/Overview';
 import Explore from './pages/Explore';
 import Compare from './pages/Compare';
@@ -21,7 +22,7 @@ import Dictionary from './pages/Dictionary';
  * 작은 제목으로 나눈다. 하위 메뉴·2단 트리는 두지 않는다.
  */
 const NAV_GROUPS: Array<{ label: string; keys: RouteKey[] }> = [
-  { label: '시장', keys: ['overview', 'explore', 'compare', 'risk'] },
+  { label: '시장', keys: ['overview', 'daily', 'explore', 'compare', 'risk'] },
   { label: '도구', keys: ['radar', 'jeonse', 'cash', 'drawdown', 'rate'] },
 ];
 
@@ -131,6 +132,7 @@ export default function App() {
         </header>
 
         <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
+          {route === 'daily' && <Daily />}
           {route === 'overview' && <Overview navigate={navigate} />}
           {route === 'explore' && <Explore />}
           {route === 'compare' && <Compare />}
@@ -146,7 +148,7 @@ export default function App() {
           {route === 'dictionary' && <Dictionary />}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3.5 text-[10.5px] text-ink-300">
-            <span>prop-data-hub — 부산 16개 구·군 실거래·전세가율·타겟 추천</span>
+            <span>prop-data-hub — 부산 16개 구·군 데일리·실거래·전세가율·타겟 추천</span>
             <a
               className="text-ink-400 underline decoration-line decoration-1 underline-offset-4 transition-colors hover:text-ink-700"
               href="https://github.com/Shye-Seo/prop-data-hub"

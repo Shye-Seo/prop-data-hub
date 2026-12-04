@@ -119,6 +119,37 @@ const NORMAL_DESCRIPTIONS = [
   '조용한 단지 · 관리 상태 양호',
 ];
 
+/**
+ * 같은 단지에 여러 매물이 걸린 표본.
+ *
+ * 실시간 호가 표본(NAVER_TARGETS)은 단지마다 한 건씩이라 '단지별 변동 클러스터링'이 보이지 않는다.
+ * 부산 부동산 데일리(아침 카드)가 실제로 묶을 대상을 만들기 위해 표본 단지 4곳에 이웃 매물을 더한다.
+ * 인하 관측일은 1~2일 전으로 두어 데일리 창(72시간) 안의 사건으로 잡히게 한다.
+ */
+const NAVER_SIBLINGS: Array<{
+  complexId: string;
+  areaIndex: number;
+  priceFactor: number;
+  daysListed: number;
+  pattern: 'cut' | 'step' | 'new';
+  cutDaysAgo: number;
+  urgent: boolean;
+}> = [
+  // 문현베스티움(남구, 743세대) — 60㎡ 이하에 매물이 몰려 함께 내리는 상황
+  { complexId: 'MOLIT-26290-001', areaIndex: 0, priceFactor: 0.99, daysListed: 12, pattern: 'cut', cutDaysAgo: 1, urgent: true },
+  { complexId: 'MOLIT-26290-001', areaIndex: 0, priceFactor: 0.972, daysListed: 21, pattern: 'cut', cutDaysAgo: 2, urgent: false },
+  { complexId: 'MOLIT-26290-001', areaIndex: 0, priceFactor: 0.958, daysListed: 5, pattern: 'cut', cutDaysAgo: 1, urgent: true },
+  // 광안자이(수영구, 971세대) — 나눠 내린 매물(단계 인하) 포함
+  { complexId: 'MOLIT-26500-001', areaIndex: 1, priceFactor: 1.012, daysListed: 9, pattern: 'step', cutDaysAgo: 1, urgent: false },
+  { complexId: 'MOLIT-26500-001', areaIndex: 1, priceFactor: 0.986, daysListed: 2, pattern: 'new', cutDaysAgo: 0, urgent: true },
+  // e편한세상 화명힐스(북구, 800세대)
+  { complexId: 'MOLIT-26320-003', areaIndex: 2, priceFactor: 0.982, daysListed: 14, pattern: 'cut', cutDaysAgo: 1, urgent: false },
+  { complexId: 'MOLIT-26320-003', areaIndex: 2, priceFactor: 0.995, daysListed: 7, pattern: 'cut', cutDaysAgo: 2, urgent: false },
+  // 명지협성휴포레(강서구, 1,664세대) — 기준 시세 대비 -7% 아래로 나온 신규 매물
+  { complexId: 'MOLIT-26440-001', areaIndex: 1, priceFactor: 0.94, daysListed: 2, pattern: 'new', cutDaysAgo: 0, urgent: false },
+  { complexId: 'MOLIT-26440-001', areaIndex: 0, priceFactor: 0.978, daysListed: 18, pattern: 'cut', cutDaysAgo: 1, urgent: true },
+];
+
 function buildNaverListings(asOf: Date): LiveListing[] {
   const rows: LiveListing[] = [];
   for (const [index, target] of NAVER_TARGETS.entries()) {
@@ -166,6 +197,71 @@ function buildNaverListings(asOf: Date): LiveListing[] {
       listedAt: dayString(asOf, target.daysListed),
       confirmedAt: dayString(asOf, Math.min(target.daysListed, 2)),
       agentName: AGENT_NAMES[index % AGENT_NAMES.length]!,
+      agentType: 'realtor',
+      description,
+      observedAt: isoDaysBefore(asOf, 0, 8),
+    });
+
+    rows.push({
+      ...base,
+      firstSeenAt: isoDaysBefore(asOf, points[0]!.daysAgo),
+      lastSeenAt: asOf.toISOString(),
+      priceHistory: historyOf(points, asOf),
+    });
+  }
+  return rows;
+}
+
+function buildNaverSiblings(asOf: Date): LiveListing[] {
+  const rows: LiveListing[] = [];
+  for (const [index, target] of NAVER_SIBLINGS.entries()) {
+    const complex = SAMPLE_COMPLEXES.find((row) => row.complexId === target.complexId);
+    const seed = sampleComplexSeed(target.complexId);
+    if (!complex || !seed) continue;
+    const region = regionOf(complex.legalDongCode);
+    if (!region) continue;
+
+    const areaM2 = seed.areaVariants[target.areaIndex] ?? complex.representativeAreaM2;
+    const basePrice = priceForArea(seed.anchorPriceKrw, complex.representativeAreaM2, areaM2);
+    const currentPrice = Math.round((basePrice * target.priceFactor) / 1_000_000) * 1_000_000;
+
+    const points: Array<{ daysAgo: number; priceKrw: number | null; note: string }> = [];
+    if (target.pattern === 'cut') {
+      const firstPrice = Math.round((currentPrice * 1.04) / 1_000_000) * 1_000_000;
+      points.push({ daysAgo: target.daysListed + 6, priceKrw: firstPrice, note: '최초 관측' });
+      points.push({ daysAgo: target.cutDaysAgo, priceKrw: currentPrice, note: '인하' });
+    } else if (target.pattern === 'step') {
+      // 두 번에 나눠 내린 매물: 고점 대비 -5.45%, 마지막 인하는 -1.0%(단일 인하 기준 미만).
+      const firstPrice = Math.round(currentPrice / 0.9455 / 1_000_000) * 1_000_000;
+      const midPrice = Math.round((firstPrice * 0.955) / 1_000_000) * 1_000_000;
+      points.push({ daysAgo: target.daysListed + 9, priceKrw: firstPrice, note: '최초 관측' });
+      points.push({ daysAgo: target.cutDaysAgo + 1, priceKrw: midPrice, note: '인하' });
+      points.push({ daysAgo: target.cutDaysAgo, priceKrw: currentPrice, note: '인하' });
+    } else {
+      points.push({ daysAgo: target.daysListed, priceKrw: currentPrice, note: '최초 관측' });
+    }
+
+    const description = target.urgent
+      ? `${NORMAL_DESCRIPTIONS[(index + 2) % NORMAL_DESCRIPTIONS.length]} · 급매로 빠른 거래 원합니다`
+      : NORMAL_DESCRIPTIONS[(index + 2) % NORMAL_DESCRIPTIONS.length]!;
+
+    const base = createLiveListing({
+      sourceId: 'naver_land',
+      externalId: `NV-${target.complexId}-S${index + 1}`,
+      complexId: complex.complexId,
+      complexName: complex.name,
+      lawdCd: complex.lawdCd,
+      legalDongCode: complex.legalDongCode,
+      dong: region.dong,
+      tradeType: 'sale',
+      propertyType: 'apartment',
+      areaM2,
+      floor: 5 + ((index * 5) % 15),
+      totalFloor: 22 + (index % 5) * 3,
+      priceKrw: currentPrice,
+      listedAt: dayString(asOf, target.daysListed),
+      confirmedAt: dayString(asOf, Math.min(target.daysListed, 2)),
+      agentName: AGENT_NAMES[(index + 3) % AGENT_NAMES.length]!,
       agentType: 'realtor',
       description,
       observedAt: isoDaysBefore(asOf, 0, 8),
@@ -262,7 +358,7 @@ function buildDaangnListings(asOf: Date): LiveListing[] {
 export function buildSampleLiveListings(options: BuildSampleLiveListingsOptions = {}): LiveListing[] {
   const raw = options.asOf ?? new Date();
   const asOf = typeof raw === 'string' ? new Date(raw) : raw;
-  return [...buildNaverListings(asOf), ...buildDaangnListings(asOf)];
+  return [...buildNaverListings(asOf), ...buildNaverSiblings(asOf), ...buildDaangnListings(asOf)];
 }
 
 /** 데모 기준 시각. 화면 머리말의 '마지막 수집' 문구가 이 값을 쓴다. */

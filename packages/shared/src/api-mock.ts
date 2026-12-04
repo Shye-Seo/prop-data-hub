@@ -22,6 +22,18 @@ import {
   filterLiveListings,
   liveListingSummary,
 } from './live-listings';
+import {
+  DAILY_GATE_THRESHOLDS,
+  DAILY_METHOD,
+  DAILY_SCORE_SUMMARY,
+  DAILY_TOP_CARDS,
+  WEEKLY_METHOD,
+  buildDailyBrief,
+  buildWeeklyReport,
+  renderDailyBriefMarkdown,
+  renderWeeklyReportMarkdown,
+} from './daily-brief';
+import { DAILY_SIGNAL_LABEL, DAILY_WINDOW_HOURS, WEEKLY_WINDOW_HOURS } from './daily-signals';
 import type { AlertRuleDraft, AreaBandKey, ListingSourceId, ListingTradeType } from './types';
 
 /**
@@ -97,7 +109,7 @@ export function mockApiResponse(request: MockRequest, dataset: SampleDataset = b
   }
 
   if (path === '/api/v1' || path === '/api-docs/openapi.json') {
-    return respond(path, 200, { name: 'prop-data-hub API', version: '1.3.0', documentation: '/api-docs' });
+    return respond(path, 200, { name: 'prop-data-hub API', version: '1.4.0', documentation: '/api-docs' });
   }
 
   if (path === '/api/v1/regions') {
@@ -288,6 +300,60 @@ export function mockApiResponse(request: MockRequest, dataset: SampleDataset = b
         '할인율 = (현재 호가 − 같은 단지·면적 구간 최근 6개월 중위 매매가) ÷ 중위 매매가 × 100. ' +
         '인하율 = (현재 호가 − 직전 관측 호가) ÷ 직전 관측 호가 × 100.',
       note: '호가는 희망 가격이며 실거래가가 아닙니다.',
+    });
+  }
+
+  if (path === '/api/v1/daily/method') {
+    return respond(path, 200, {
+      windowHours: { day: DAILY_WINDOW_HOURS, week: WEEKLY_WINDOW_HOURS },
+      gate: DAILY_GATE_THRESHOLDS,
+      scoreWeights: DAILY_SCORE_SUMMARY,
+      method: { day: DAILY_METHOD, week: WEEKLY_METHOD },
+      signalLabels: DAILY_SIGNAL_LABEL,
+    });
+  }
+
+  if (path === '/api/v1/daily/brief' || path === '/api/v1/daily/report') {
+    const now = new Date().toISOString();
+    const referenceSet = buildMarketReference({ transactions: dataset.transactions, endMonth: SAMPLE_END_MONTH });
+    const radar = buildLiveListingRadar({
+      listings: buildSampleLiveListings({ asOf: now }),
+      references: referenceSet.references,
+      now,
+    });
+    const complexHouseholds = Object.fromEntries(dataset.complexes.map((row) => [row.complexId, row.households]));
+    const lawdCds = params.lawdCds ? params.lawdCds.split(',').map((code) => code.trim()).filter(Boolean) : undefined;
+    const period = params.period === 'week' ? 'week' : 'day';
+    const options = {
+      rows: radar.rows,
+      now,
+      top: Math.min(Number(params.top ?? DAILY_TOP_CARDS), 10),
+      minOpportunity: params.minOpportunity !== undefined ? Number(params.minOpportunity) : undefined,
+      minImportance: params.minImportance !== undefined ? Number(params.minImportance) : undefined,
+      lawdCds,
+      complexHouseholds,
+      appBase: '',
+    };
+    if (period === 'week') {
+      const weekly = buildWeeklyReport(options);
+      return respond(path, 200, {
+        ...weekly,
+        universe: radar.universe,
+        scoreWeights: DAILY_SCORE_SUMMARY,
+        definition: WEEKLY_METHOD,
+        markdown: renderWeeklyReportMarkdown(weekly),
+      });
+    }
+    const daily = buildDailyBrief({
+      ...options,
+      windowHours: params.windowHours !== undefined ? Number(params.windowHours) : undefined,
+    });
+    return respond(path, 200, {
+      ...daily,
+      universe: radar.universe,
+      scoreWeights: DAILY_SCORE_SUMMARY,
+      definition: DAILY_METHOD,
+      markdown: renderDailyBriefMarkdown(daily),
     });
   }
 

@@ -39,6 +39,7 @@ import {
   type RadarFilterState,
   type RulePreviewResult,
 } from '../lib/radar';
+import { parseHashQuery } from '../lib/router';
 import { tracker } from '../lib/tracker';
 
 const AREA_OPTIONS: Array<{ key: AreaBandKey | 'all'; label: string }> = [
@@ -74,7 +75,9 @@ type RadarTab = 'closed' | 'live' | 'target';
  * 세 축의 기준 시세(단지·면적 구간, 6개월 중위가)를 맞춰 숫자를 비교할 수 있게 한다.
  */
 export default function Radar() {
-  const [tab, setTab] = useState<RadarTab>('closed');
+  /** 데일리 카드의 근거 링크(`#radar?listing=...`)가 실시간 호가 탭의 해당 매물을 바로 연다. */
+  const deepLinkListing = parseHashQuery().get('listing');
+  const [tab, setTab] = useState<RadarTab>(deepLinkListing ? 'live' : 'closed');
   const [filter, setFilter] = useState<RadarFilterState>(DEFAULT_RADAR_UI_FILTER);
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
   const [ruleName, setRuleName] = useState('');
@@ -232,7 +235,7 @@ export default function Radar() {
       </div>
 
       {tab === 'live' ? (
-        <LiveRadar />
+        <LiveRadar initialListingId={deepLinkListing} />
       ) : tab === 'target' ? (
         <TargetRecommend />
       ) : (

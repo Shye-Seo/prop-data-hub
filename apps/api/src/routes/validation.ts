@@ -68,7 +68,7 @@ export function monthsRange(months: number): { startMonth: string; endMonth: str
 export function routeTable(server: FastifyInstance): void {
   server.get('/api/v1', async () => ({
     name: 'prop-data-hub API',
-    version: '1.3.0',
+    version: '1.4.0',
     documentation: '/api-docs',
     endpoints: [
       'GET /health',
@@ -82,6 +82,9 @@ export function routeTable(server: FastifyInstance): void {
       'GET /api/v1/radar/deals',
       'GET /api/v1/radar/live-listings',
       'GET /api/v1/radar/alert-rules',
+      'GET /api/v1/daily/brief',
+      'GET /api/v1/daily/report',
+      'GET /api/v1/daily/method',
       'POST /api/v1/radar/alert-rules',
       'GET /api/v1/macro',
       'GET /api/v1/macro/latest',
